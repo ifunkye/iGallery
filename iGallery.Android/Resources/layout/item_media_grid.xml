@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="128dp"
+    android:layout_margin="2dp"
+    android:background="@color/bg_surface_elevated">
+
+    <ImageView
+        android:id="@+id/imgThumb"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_image_placeholder" />
+
+    <!-- Remote Loading Spinner (shown only while fetching uncached remote media) -->
+    <ProgressBar
+        android:id="@+id/progressRemoteLoad"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_badge_circle"
+        android:indeterminateTint="@color/accent_primary"
+        android:padding="5dp"
+        android:visibility="gone" />
+
+    <!-- Video Duration Badge -->
+    <TextView
+        android:id="@+id/txtVideoBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="5dp"
+        android:background="@drawable/bg_badge_pill"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:text="0:12"
+        android:textColor="@color/white"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Favorite Star -->
+    <ImageView
+        android:id="@+id/imgFavorite"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="5dp"
+        android:src="@drawable/ic_star_filled"
+        android:visibility="gone" />
+
+    <!-- Location / Sync State Badge -->
+    <ImageView
+        android:id="@+id/imgSyncState"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="5dp"
+        android:background="@drawable/bg_badge_circle"
+        android:padding="4dp"
+        android:src="@drawable/ic_phone_local" />
+
+    <!-- Optional Filename Strip -->
+    <TextView
+        android:id="@+id/txtFileName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#AA0E1116"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:padding="4dp"
+        android:textColor="@color/text_primary"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <!-- Selection Overlay -->
+    <View
+        android:id="@+id/selectionOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#667C9BFF"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/imgSelectedCheck"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="6dp"
+        android:background="@drawable/bg_badge_circle"
+        android:padding="4dp"
+        android:src="@drawable/ic_check"
+        android:visibility="gone" />
+
+</FrameLayout>

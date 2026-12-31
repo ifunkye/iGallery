@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_search"
+        android:icon="@drawable/ic_search"
+        android:title="KI-Suche"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_private_mode"
+        android:icon="@drawable/ic_lock"
+        android:title="Privat-Modus"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_video_playlists"
+        android:icon="@drawable/ic_playlist"
+        android:title="Video-Wiedergabelisten"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_toggle_view"
+        android:icon="@drawable/ic_view_list"
+        android:title="Ansicht wechseln"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="@string/settings_title"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_sort"
+        android:icon="@drawable/ic_sort"
+        android:title="@string/sort_title"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_refresh"
+        android:icon="@drawable/ic_refresh"
+        android:title="@string/action_refresh"
+        app:showAsAction="never" />
+</menu>

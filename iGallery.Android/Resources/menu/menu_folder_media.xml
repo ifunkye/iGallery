@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_search"
+        android:icon="@drawable/ic_search"
+        android:title="KI-Suche"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_slideshow"
+        android:icon="@drawable/ic_slideshow"
+        android:title="Diashow"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_backup_folder"
+        android:icon="@drawable/ic_cloud_upload"
+        android:title="Ordner sichern (lokal behalten)"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_sort"
+        android:icon="@drawable/ic_sort"
+        android:title="@string/sort_title"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_download_folder"
+        android:title="Ordner lokal speichern…"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_flatten_folder"
+        android:title="Oberverzeichnis ignorieren (nur Unterordner)"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_upload_delete_folder"
+        android:title="Ordner hochladen &amp; lokal löschen"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_refresh"
+        android:title="@string/action_refresh"
+        app:showAsAction="never" />
+</menu>

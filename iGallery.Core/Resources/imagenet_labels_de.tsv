@@ -1,0 +1,1000 @@
+0	tench	Schleie	Fisch,Wassertier,Tier,Natur,fish,animal
+1	goldfish	Goldfisch	Fisch,Haustier,Aquarium,Wassertier,Tier,fish,animal
+2	great white shark	Weißer Hai	Hai,Fisch,Meerestier,Meer,Wassertier,Tier,shark,fish,animal
+3	tiger shark	Tigerhai	Hai,Fisch,Meerestier,Meer,Wassertier,Tier,shark,fish,animal
+4	hammerhead	Hammerhai	Hai,Fisch,Meerestier,Meer,Wassertier,Tier,shark,fish,animal
+5	electric ray	Zitterrochen	Rochen,Fisch,Meerestier,Meer,Tier,fish,animal
+6	stingray	Stachelrochen	Rochen,Fisch,Meerestier,Meer,Tier,fish,animal
+7	cock	Hahn	Huhn,Geflügel,Bauernhof,Vogel,Tier,bird,animal,rooster
+8	hen	Henne	Huhn,Geflügel,Bauernhof,Vogel,Tier,bird,animal,chicken
+9	ostrich	Strauß	Vogel,Wildtier,Tier,Natur,bird,animal,ostrich
+10	brambling	Bergfink	Fink,Vogel,Tier,Natur,bird,animal
+11	goldfinch	Stieglitz	Distelfink,Fink,Vogel,Tier,Natur,bird,animal
+12	house finch	Hausgimpel	Fink,Vogel,Tier,Natur,bird,animal
+13	junco	Junco	Sperling,Vogel,Tier,Natur,bird,animal
+14	indigo bunting	Indigofink	Fink,Vogel,Tier,Natur,bird,animal
+15	robin	Rotkehlchen	Vogel,Tier,Natur,bird,animal
+16	bulbul	Bülbül	Vogel,Tier,Natur,bird,animal
+17	jay	Eichelhäher	Vogel,Tier,Natur,bird,animal
+18	magpie	Elster	Vogel,Tier,Natur,bird,animal
+19	chickadee	Meise	Vogel,Tier,Natur,bird,animal
+20	water ouzel	Wasseramsel	Vogel,Tier,Natur,bird,animal
+21	kite	Milan	Greifvogel,Vogel,Tier,Natur,bird,animal
+22	bald eagle	Weißkopfseeadler	Adler,Greifvogel,Vogel,Tier,Natur,eagle,bird,animal
+23	vulture	Geier	Greifvogel,Vogel,Tier,Natur,bird,animal
+24	great grey owl	Bartkauz	Eule,Greifvogel,Vogel,Tier,Natur,owl,bird,animal
+25	European fire salamander	Feuersalamander	Salamander,Amphibie,Tier,Natur,animal
+26	common newt	Teichmolch	Molch,Amphibie,Tier,Natur,animal
+27	eft	Molch	Amphibie,Tier,Natur,animal
+28	spotted salamander	Fleckenquerzahnmolch	Salamander,Amphibie,Tier,Natur,animal
+29	axolotl	Axolotl	Salamander,Amphibie,Wassertier,Tier,animal
+30	bullfrog	Ochsenfrosch	Frosch,Amphibie,Tier,Natur,frog,animal
+31	tree frog	Laubfrosch	Frosch,Amphibie,Tier,Natur,frog,animal
+32	tailed frog	Schwanzfrosch	Frosch,Amphibie,Tier,Natur,frog,animal
+33	loggerhead	Unechte Karettschildkröte	Schildkröte,Meerestier,Reptil,Tier,turtle,animal
+34	leatherback turtle	Lederschildkröte	Schildkröte,Meerestier,Reptil,Tier,turtle,animal
+35	mud turtle	Klappschildkröte	Schildkröte,Reptil,Tier,turtle,animal
+36	terrapin	Wasserschildkröte	Schildkröte,Reptil,Tier,turtle,animal
+37	box turtle	Dosenschildkröte	Schildkröte,Reptil,Tier,turtle,animal
+38	banded gecko	Gecko	Eidechse,Reptil,Tier,lizard,animal
+39	common iguana	Grüner Leguan	Leguan,Eidechse,Reptil,Tier,lizard,animal
+40	American chameleon	Chamäleon	Eidechse,Reptil,Tier,lizard,animal
+41	whiptail	Rennechse	Eidechse,Reptil,Tier,lizard,animal
+42	agama	Agame	Eidechse,Reptil,Tier,lizard,animal
+43	frilled lizard	Kragenechse	Eidechse,Reptil,Tier,lizard,animal
+44	alligator lizard	Alligatorechse	Eidechse,Reptil,Tier,lizard,animal
+45	Gila monster	Gila-Krustenechse	Eidechse,Reptil,Tier,lizard,animal
+46	green lizard	Grüne Eidechse	Eidechse,Reptil,Tier,lizard,animal
+47	African chameleon	Afrikanisches Chamäleon	Chamäleon,Eidechse,Reptil,Tier,lizard,animal
+48	Komodo dragon	Komodowaran	Waran,Eidechse,Reptil,Tier,lizard,animal
+49	African crocodile	Nilkrokodil	Krokodil,Reptil,Tier,Wildtier,crocodile,animal
+50	American alligator	Alligator	Krokodil,Reptil,Tier,Wildtier,alligator,animal
+51	triceratops	Triceratops	Dinosaurier,Dino,Fossil,dinosaur
+52	thunder snake	Thunder snake	Schlange,Reptil,Tier,Natur,snake,animal
+53	ringneck snake	Ringneck snake	Schlange,Reptil,Tier,Natur,snake,animal
+54	hognose snake	Hognose snake	Schlange,Reptil,Tier,Natur,snake,animal
+55	green snake	Green snake	Schlange,Reptil,Tier,Natur,snake,animal
+56	king snake	King snake	Schlange,Reptil,Tier,Natur,snake,animal
+57	garter snake	Garter snake	Schlange,Reptil,Tier,Natur,snake,animal
+58	water snake	Water snake	Schlange,Reptil,Tier,Natur,snake,animal
+59	vine snake	Vine snake	Schlange,Reptil,Tier,Natur,snake,animal
+60	night snake	Night snake	Schlange,Reptil,Tier,Natur,snake,animal
+61	boa constrictor	Abgottschlange	Boa,Schlange,Reptil,Tier,snake,animal
+62	rock python	Felsenpython	Python,Schlange,Reptil,Tier,snake,animal
+63	Indian cobra	Kobra	Schlange,Reptil,Tier,snake,animal
+64	green mamba	Grüne Mamba	Mamba,Schlange,Reptil,Tier,snake,animal
+65	sea snake	Seeschlange	Schlange,Reptil,Tier,snake,animal
+66	horned viper	Hornviper	Viper,Schlange,Reptil,Tier,snake,animal
+67	diamondback	Klapperschlange	Schlange,Reptil,Tier,snake,animal
+68	sidewinder	Seitenwinder	Klapperschlange,Schlange,Reptil,Tier,snake,animal
+69	trilobite	Trilobite	Spinnentier,Tier,Natur,spider,animal
+70	harvestman	Harvestman	Spinnentier,Tier,Natur,spider,animal
+71	scorpion	Skorpion	Gliedertier,Tier,Natur,scorpion,animal
+72	black and gold garden spider	Black and gold garden spider	Spinnentier,Tier,Natur,spider,animal
+73	barn spider	Barn spider	Spinnentier,Tier,Natur,spider,animal
+74	garden spider	Garden spider	Spinnentier,Tier,Natur,spider,animal
+75	black widow	Schwarze Witwe	Spinne,Tier,Natur,spider,animal
+76	tarantula	Vogelspinne	Spinne,Tier,Natur,spider,animal
+77	wolf spider	Wolfsspinne	Spinne,Tier,Natur,spider,animal
+78	tick	Zecke	Spinnentier,Tier,Natur,animal
+79	centipede	Tausendfüßler	Gliedertier,Tier,Natur,animal
+80	black grouse	Birkhuhn	Vogel,Tier,Natur,bird,animal
+81	ptarmigan	Schneehuhn	Vogel,Tier,Natur,Schnee,bird,animal
+82	ruffed grouse	Kragenhuhn	Vogel,Tier,Natur,bird,animal
+83	prairie chicken	Präriehuhn	Vogel,Tier,Natur,bird,animal
+84	peacock	Pfau	Vogel,Tier,Natur,peacock,bird,animal
+85	quail	Wachtel	Vogel,Tier,Natur,bird,animal
+86	partridge	Rebhuhn	Vogel,Tier,Natur,bird,animal
+87	African grey	Graupapagei	Papagei,Vogel,Tier,Haustier,parrot,bird,animal
+88	macaw	Ara	Papagei,Vogel,Tier,parrot,bird,animal
+89	sulphur-crested cockatoo	Gelbhaubenkakadu	Kakadu,Papagei,Vogel,Tier,parrot,bird,animal
+90	lorikeet	Lori	Papagei,Vogel,Tier,parrot,bird,animal
+91	coucal	Coucal	Vogel,Tier,Natur,bird,animal
+92	bee eater	Bienenfresser	Vogel,Tier,Natur,bird,animal
+93	hornbill	Nashornvogel	Vogel,Tier,Natur,bird,animal
+94	hummingbird	Kolibri	Vogel,Tier,Natur,bird,animal
+95	jacamar	Jacamar	Vogel,Tier,Natur,bird,animal
+96	toucan	Tukan	Vogel,Tier,Natur,bird,animal
+97	drake	Erpel	Ente,Wasservogel,Vogel,Tier,duck,bird,animal
+98	red-breasted merganser	Mittelsäger	Ente,Wasservogel,Vogel,Tier,bird,animal
+99	goose	Gans	Wasservogel,Vogel,Tier,Bauernhof,goose,bird,animal
+100	black swan	Trauerschwan	Schwan,Wasservogel,Vogel,Tier,swan,bird,animal
+101	tusker	Elefant (Stoßzahn)	Elefant,Wildtier,Tier,Natur,elephant,animal
+102	echidna	Ameisenigel	Wildtier,Tier,Natur,animal
+103	platypus	Schnabeltier	Wassertier,Wildtier,Tier,Natur,animal
+104	wallaby	Wallaby	Känguru,Wildtier,Tier,Natur,kangaroo,animal
+105	koala	Koala	Koalabär,Beuteltier,Wildtier,Tier,Natur,bear,animal
+106	wombat	Wombat	Beuteltier,Wildtier,Tier,Natur,animal
+107	jellyfish	Qualle	Meerestier,Meer,Wassertier,Tier,jellyfish,animal
+108	sea anemone	Seeanemone	Meerestier,Meer,Koralle,Tier,animal
+109	brain coral	Hirnkoralle	Koralle,Meer,Meerestier,Unterwasser,Natur,coral
+110	flatworm	Flatworm	Meerestier,Meer,Wassertier,Tier,animal
+111	nematode	Nematode	Meerestier,Meer,Wassertier,Tier,animal
+112	conch	Meeresmuschel	Muschel,Strand,Meer,Tier,shell
+113	snail	Schnecke	Weichtier,Garten,Tier,Natur,snail,animal
+114	slug	Nacktschnecke	Schnecke,Garten,Tier,Natur,slug,animal
+115	sea slug	Meeresschnecke	Schnecke,Meer,Meerestier,Tier,animal
+116	chiton	Chiton	Meerestier,Meer,Wassertier,Tier,animal
+117	chambered nautilus	Chambered nautilus	Meerestier,Meer,Wassertier,Tier,animal
+118	Dungeness crab	Krabbe	Krebs,Meerestier,Meer,Tier,crab,animal
+119	rock crab	Felsenkrabbe	Krabbe,Krebs,Meerestier,Meer,Tier,crab,animal
+120	fiddler crab	Winkerkrabbe	Krabbe,Krebs,Meerestier,Meer,Tier,crab,animal
+121	king crab	Königskrabbe	Krabbe,Krebs,Meerestier,Meer,Tier,crab,animal
+122	American lobster	Hummer	Krebs,Meerestier,Meer,Essen,Tier,lobster,animal
+123	spiny lobster	Languste	Krebs,Meerestier,Meer,Tier,lobster,animal
+124	crayfish	Flusskrebs	Krebs,Wassertier,Tier,animal
+125	hermit crab	Einsiedlerkrebs	Krabbe,Krebs,Meerestier,Tier,crab,animal
+126	isopod	Isopod	Meerestier,Meer,Wassertier,Tier,animal
+127	white stork	Weißstorch	Storch,Vogel,Tier,Natur,bird,animal
+128	black stork	Schwarzstorch	Storch,Vogel,Tier,Natur,bird,animal
+129	spoonbill	Löffler	Wasservogel,Vogel,Tier,Natur,bird,animal
+130	flamingo	Flamingo	Wasservogel,Vogel,Tier,Natur,bird,animal
+131	little blue heron	Blaureiher	Reiher,Wasservogel,Vogel,Tier,Natur,bird,animal
+132	American egret	Silberreiher	Reiher,Wasservogel,Vogel,Tier,Natur,bird,animal
+133	bittern	Bittern	Vogel,Tier,Natur,bird,animal
+134	crane	Kranich	Wasservogel,Vogel,Tier,Natur,bird,animal
+135	limpkin	Limpkin	Vogel,Tier,Natur,bird,animal
+136	European gallinule	European gallinule	Vogel,Tier,Natur,bird,animal
+137	American coot	American coot	Vogel,Tier,Natur,bird,animal
+138	bustard	Bustard	Vogel,Tier,Natur,bird,animal
+139	ruddy turnstone	Ruddy turnstone	Vogel,Tier,Natur,bird,animal
+140	red-backed sandpiper	Red-backed sandpiper	Vogel,Tier,Natur,bird,animal
+141	redshank	Redshank	Vogel,Tier,Natur,bird,animal
+142	dowitcher	Dowitcher	Vogel,Tier,Natur,bird,animal
+143	oystercatcher	Oystercatcher	Vogel,Tier,Natur,bird,animal
+144	pelican	Pelikan	Wasservogel,Vogel,Tier,Meer,bird,animal
+145	king penguin	Königspinguin	Pinguin,Vogel,Tier,Schnee,Eis,penguin,bird,animal
+146	albatross	Albatros	Seevogel,Vogel,Tier,Meer,bird,animal
+147	grey whale	Grauwal	Wal,Meerestier,Meer,Tier,whale,animal
+148	killer whale	Schwertwal	Orca,Wal,Meerestier,Meer,Tier,whale,animal
+149	dugong	Dugong	Seekuh,Meerestier,Meer,Tier,animal
+150	sea lion	Seelöwe	Robbe,Meerestier,Meer,Tier,seal,animal
+151	Chihuahua	Chihuahua	Hund,Welpe,Haustier,Tier,dog,puppy,animal
+152	Japanese spaniel	Japanese spaniel	Hund,Haustier,Tier,dog,animal
+153	Maltese dog	Malteser	Hund,Haustier,Tier,dog,animal
+154	Pekinese	Pekinese	Hund,Haustier,Tier,dog,animal
+155	Shih-Tzu	Shih Tzu	Hund,Haustier,Tier,dog,animal
+156	Blenheim spaniel	Blenheim spaniel	Hund,Haustier,Tier,dog,animal
+157	papillon	papillon	Hund,Haustier,Tier,dog,animal
+158	toy terrier	toy terrier	Hund,Haustier,Tier,dog,animal
+159	Rhodesian ridgeback	Rhodesian ridgeback	Hund,Haustier,Tier,dog,animal
+160	Afghan hound	Afghan hound	Hund,Haustier,Tier,dog,animal
+161	basset	Basset Hound	Hund,Haustier,Tier,dog,animal
+162	beagle	Beagle	Hund,Haustier,Tier,dog,animal
+163	bloodhound	bloodhound	Hund,Haustier,Tier,dog,animal
+164	bluetick	bluetick	Hund,Haustier,Tier,dog,animal
+165	black-and-tan coonhound	black-and-tan coonhound	Hund,Haustier,Tier,dog,animal
+166	Walker hound	Walker hound	Hund,Haustier,Tier,dog,animal
+167	English foxhound	English foxhound	Hund,Haustier,Tier,dog,animal
+168	redbone	redbone	Hund,Haustier,Tier,dog,animal
+169	borzoi	borzoi	Hund,Haustier,Tier,dog,animal
+170	Irish wolfhound	Irish wolfhound	Hund,Haustier,Tier,dog,animal
+171	Italian greyhound	Italian greyhound	Hund,Haustier,Tier,dog,animal
+172	whippet	whippet	Hund,Haustier,Tier,dog,animal
+173	Ibizan hound	Ibizan hound	Hund,Haustier,Tier,dog,animal
+174	Norwegian elkhound	Norwegian elkhound	Hund,Haustier,Tier,dog,animal
+175	otterhound	otterhound	Hund,Haustier,Tier,dog,animal
+176	Saluki	Saluki	Hund,Haustier,Tier,dog,animal
+177	Scottish deerhound	Scottish deerhound	Hund,Haustier,Tier,dog,animal
+178	Weimaraner	Weimaraner	Hund,Haustier,Tier,dog,animal
+179	Staffordshire bullterrier	Staffordshire bullterrier	Hund,Haustier,Tier,dog,animal
+180	American Staffordshire terrier	American Staffordshire terrier	Hund,Haustier,Tier,dog,animal
+181	Bedlington terrier	Bedlington terrier	Hund,Haustier,Tier,dog,animal
+182	Border terrier	Border terrier	Hund,Haustier,Tier,dog,animal
+183	Kerry blue terrier	Kerry blue terrier	Hund,Haustier,Tier,dog,animal
+184	Irish terrier	Irish terrier	Hund,Haustier,Tier,dog,animal
+185	Norfolk terrier	Norfolk terrier	Hund,Haustier,Tier,dog,animal
+186	Norwich terrier	Norwich terrier	Hund,Haustier,Tier,dog,animal
+187	Yorkshire terrier	Yorkshire Terrier	Terrier,Hund,Haustier,Tier,dog,animal
+188	wire-haired fox terrier	wire-haired fox terrier	Hund,Haustier,Tier,dog,animal
+189	Lakeland terrier	Lakeland terrier	Hund,Haustier,Tier,dog,animal
+190	Sealyham terrier	Sealyham terrier	Hund,Haustier,Tier,dog,animal
+191	Airedale	Airedale	Hund,Haustier,Tier,dog,animal
+192	cairn	cairn	Hund,Haustier,Tier,dog,animal
+193	Australian terrier	Australian terrier	Hund,Haustier,Tier,dog,animal
+194	Dandie Dinmont	Dandie Dinmont	Hund,Haustier,Tier,dog,animal
+195	Boston bull	Boston bull	Hund,Haustier,Tier,dog,animal
+196	miniature schnauzer	miniature schnauzer	Hund,Haustier,Tier,dog,animal
+197	giant schnauzer	giant schnauzer	Hund,Haustier,Tier,dog,animal
+198	standard schnauzer	standard schnauzer	Hund,Haustier,Tier,dog,animal
+199	Scotch terrier	Scotch terrier	Hund,Haustier,Tier,dog,animal
+200	Tibetan terrier	Tibetan terrier	Hund,Haustier,Tier,dog,animal
+201	silky terrier	silky terrier	Hund,Haustier,Tier,dog,animal
+202	soft-coated wheaten terrier	soft-coated wheaten terrier	Hund,Haustier,Tier,dog,animal
+203	West Highland white terrier	West Highland white terrier	Hund,Haustier,Tier,dog,animal
+204	Lhasa	Lhasa	Hund,Haustier,Tier,dog,animal
+205	flat-coated retriever	flat-coated retriever	Hund,Haustier,Tier,dog,animal
+206	curly-coated retriever	curly-coated retriever	Hund,Haustier,Tier,dog,animal
+207	golden retriever	Golden Retriever	Retriever,Hund,Welpe,Haustier,Tier,dog,puppy,animal
+208	Labrador retriever	Labrador Retriever	Labrador,Retriever,Hund,Haustier,Tier,dog,animal
+209	Chesapeake Bay retriever	Chesapeake Bay retriever	Hund,Haustier,Tier,dog,animal
+210	German short-haired pointer	German short-haired pointer	Hund,Haustier,Tier,dog,animal
+211	vizsla	vizsla	Hund,Haustier,Tier,dog,animal
+212	English setter	English setter	Hund,Haustier,Tier,dog,animal
+213	Irish setter	Irish setter	Hund,Haustier,Tier,dog,animal
+214	Gordon setter	Gordon setter	Hund,Haustier,Tier,dog,animal
+215	Brittany spaniel	Brittany spaniel	Hund,Haustier,Tier,dog,animal
+216	clumber	clumber	Hund,Haustier,Tier,dog,animal
+217	English springer	English springer	Hund,Haustier,Tier,dog,animal
+218	Welsh springer spaniel	Welsh springer spaniel	Hund,Haustier,Tier,dog,animal
+219	cocker spaniel	Cocker Spaniel	Spaniel,Hund,Haustier,Tier,dog,animal
+220	Sussex spaniel	Sussex spaniel	Hund,Haustier,Tier,dog,animal
+221	Irish water spaniel	Irish water spaniel	Hund,Haustier,Tier,dog,animal
+222	kuvasz	kuvasz	Hund,Haustier,Tier,dog,animal
+223	schipperke	schipperke	Hund,Haustier,Tier,dog,animal
+224	groenendael	groenendael	Hund,Haustier,Tier,dog,animal
+225	malinois	malinois	Hund,Haustier,Tier,dog,animal
+226	briard	briard	Hund,Haustier,Tier,dog,animal
+227	kelpie	kelpie	Hund,Haustier,Tier,dog,animal
+228	komondor	komondor	Hund,Haustier,Tier,dog,animal
+229	Old English sheepdog	Old English sheepdog	Hund,Haustier,Tier,dog,animal
+230	Shetland sheepdog	Shetland sheepdog	Hund,Haustier,Tier,dog,animal
+231	collie	Collie	Hund,Schäferhund,Haustier,Tier,dog,animal
+232	Border collie	Border Collie	Collie,Hund,Schäferhund,Haustier,Tier,dog,animal
+233	Bouvier des Flandres	Bouvier des Flandres	Hund,Haustier,Tier,dog,animal
+234	Rottweiler	Rottweiler	Hund,Haustier,Tier,dog,animal
+235	German shepherd	Deutscher Schäferhund	Schäferhund,Hund,Haustier,Tier,dog,animal
+236	Doberman	Dobermann	Hund,Haustier,Tier,dog,animal
+237	miniature pinscher	miniature pinscher	Hund,Haustier,Tier,dog,animal
+238	Greater Swiss Mountain dog	Greater Swiss Mountain dog	Hund,Haustier,Tier,dog,animal
+239	Bernese mountain dog	Berner Sennenhund	Sennenhund,Hund,Haustier,Tier,dog,animal
+240	Appenzeller	Appenzeller	Hund,Haustier,Tier,dog,animal
+241	EntleBucher	EntleBucher	Hund,Haustier,Tier,dog,animal
+242	boxer	Boxer	Hund,Haustier,Tier,dog,animal
+243	bull mastiff	bull mastiff	Hund,Haustier,Tier,dog,animal
+244	Tibetan mastiff	Tibetan mastiff	Hund,Haustier,Tier,dog,animal
+245	French bulldog	Französische Bulldogge	Bulldogge,Hund,Haustier,Tier,dog,animal
+246	Great Dane	Deutsche Dogge	Dogge,Hund,Haustier,Tier,dog,animal
+247	Saint Bernard	Bernhardiner	Hund,Haustier,Tier,dog,animal
+248	Eskimo dog	Eskimo dog	Hund,Haustier,Tier,dog,animal
+249	malamute	Alaskan Malamute	Schlittenhund,Hund,Haustier,Tier,dog,animal
+250	Siberian husky	Siberian Husky	Husky,Schlittenhund,Hund,Haustier,Tier,dog,animal
+251	dalmatian	Dalmatiner	Hund,Haustier,Tier,dog,animal
+252	affenpinscher	affenpinscher	Hund,Haustier,Tier,dog,animal
+253	basenji	basenji	Hund,Haustier,Tier,dog,animal
+254	pug	Mops	Hund,Haustier,Tier,dog,animal
+255	Leonberg	Leonberg	Hund,Haustier,Tier,dog,animal
+256	Newfoundland	Neufundländer	Hund,Haustier,Tier,dog,animal
+257	Great Pyrenees	Great Pyrenees	Hund,Haustier,Tier,dog,animal
+258	Samoyed	Samojede	Hund,Haustier,Tier,dog,animal
+259	Pomeranian	Zwergspitz	Pomeranian,Hund,Haustier,Tier,dog,animal
+260	chow	Chow-Chow	Hund,Haustier,Tier,dog,animal
+261	keeshond	keeshond	Hund,Haustier,Tier,dog,animal
+262	Brabancon griffon	Brabancon griffon	Hund,Haustier,Tier,dog,animal
+263	Pembroke	Welsh Corgi Pembroke	Corgi,Hund,Haustier,Tier,dog,animal
+264	Cardigan	Welsh Corgi Cardigan	Corgi,Hund,Haustier,Tier,dog,animal
+265	toy poodle	Zwergpudel	Pudel,Hund,Haustier,Tier,dog,animal
+266	miniature poodle	Kleinpudel	Pudel,Hund,Haustier,Tier,dog,animal
+267	standard poodle	Königspudel	Pudel,Hund,Haustier,Tier,dog,animal
+268	Mexican hairless	Mexican hairless	Hund,Haustier,Tier,dog,animal
+269	timber wolf	Timberwolf	Wolf,Wildtier,Hundeartiger,Tier,Natur,wolf,animal
+270	white wolf	Weißer Wolf	Wolf,Schnee,Wildtier,Tier,Natur,wolf,animal
+271	red wolf	Rotwolf	Wolf,Wildtier,Tier,Natur,wolf,animal
+272	coyote	Kojote	Wolf,Wildtier,Tier,Natur,coyote,animal
+273	dingo	Dingo	Wildhund,Hund,Wildtier,Tier,dog,animal
+274	dhole	Rothund	Wildhund,Hund,Wildtier,Tier,dog,animal
+275	African hunting dog	Afrikanischer Wildhund	Wildhund,Hund,Wildtier,Tier,dog,animal
+276	hyena	Hyäne	Raubtier,Wildtier,Tier,Natur,hyena,animal
+277	red fox	Rotfuchs	Fuchs,Wildtier,Wald,Tier,Natur,fox,animal
+278	kit fox	Kitfuchs	Fuchs,Wildtier,Tier,Natur,fox,animal
+279	Arctic fox	Polarfuchs	Fuchs,Schnee,Wildtier,Tier,Natur,fox,animal
+280	grey fox	Graufuchs	Fuchs,Wildtier,Tier,Natur,fox,animal
+281	tabby	Getigerte Katze	Katze,Hauskatze,Kätzchen,Haustier,Tier,cat,kitten,animal
+282	tiger cat	Tigerkatze	Katze,Hauskatze,Haustier,Tier,cat,animal
+283	Persian cat	Perserkatze	Katze,Hauskatze,Haustier,Tier,cat,animal
+284	Siamese cat	Siamkatze	Katze,Hauskatze,Haustier,Tier,cat,animal
+285	Egyptian cat	Ägyptische Mau	Katze,Hauskatze,Haustier,Tier,cat,animal
+286	cougar	Puma	Berglöwe,Raubkatze,Katze,Wildtier,Tier,cougar,cat,animal
+287	lynx	Luchs	Raubkatze,Katze,Wildtier,Wald,Tier,lynx,cat,animal
+288	leopard	Leopard	Raubkatze,Katze,Wildtier,Tier,leopard,cat,animal
+289	snow leopard	Schneeleopard	Leopard,Raubkatze,Katze,Schnee,Wildtier,Tier,leopard,cat,animal
+290	jaguar	Jaguar	Raubkatze,Katze,Wildtier,Tier,jaguar,cat,animal
+291	lion	Löwe	Raubkatze,Katze,Wildtier,Safari,Tier,lion,cat,animal
+292	tiger	Tiger	Raubkatze,Katze,Wildtier,Tier,tiger,cat,animal
+293	cheetah	Gepard	Raubkatze,Katze,Wildtier,Safari,Tier,cheetah,cat,animal
+294	brown bear	Braunbär	Bär,Grizzly,Bären,Wildtier,Wald,Tier,Natur,bear,brown bear,animal,wildlife
+295	American black bear	Schwarzbär	Bär,Bären,Wildtier,Wald,Tier,Natur,bear,black bear,animal,wildlife
+296	ice bear	Eisbär	Bär,Bären,Polarbär,Schnee,Eis,Wildtier,Tier,Natur,bear,polar bear,ice bear,animal
+297	sloth bear	Lippenbär	Bär,Bären,Wildtier,Tier,Natur,bear,sloth bear,animal,wildlife
+298	mongoose	Mungo	Wildtier,Tier,Natur,animal
+299	meerkat	Erdmännchen	Wildtier,Tier,Natur,meerkat,animal
+300	tiger beetle	Tiger beetle	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+301	ladybug	Marienkäfer	Käfer,Insekt,Tier,Natur,ladybug,insect,animal
+302	ground beetle	Ground beetle	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+303	long-horned beetle	Long-horned beetle	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+304	leaf beetle	Leaf beetle	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+305	dung beetle	Dung beetle	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+306	rhinoceros beetle	Rhinoceros beetle	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+307	weevil	Weevil	Käfer,Insekt,Tier,Natur,beetle,insect,animal
+308	fly	Fliege	Insekt,Tier,Natur,fly,insect,animal
+309	bee	Biene	Wespe,Hummel,Insekt,Blume,Tier,Natur,bee,insect,animal
+310	ant	Ameise	Insekt,Tier,Natur,ant,insect,animal
+311	grasshopper	Heuschrecke	Grashüpfer,Insekt,Tier,Natur,insect,animal
+312	cricket	Grille	Insekt,Tier,Natur,insect,animal
+313	walking stick	Walking stick	Insekt,Tier,Natur,insect,animal
+314	cockroach	Kakerlake	Schabe,Insekt,Tier,insect,animal
+315	mantis	Gottesanbeterin	Insekt,Tier,Natur,mantis,insect,animal
+316	cicada	Cicada	Insekt,Tier,Natur,insect,animal
+317	leafhopper	Leafhopper	Insekt,Tier,Natur,insect,animal
+318	lacewing	Lacewing	Insekt,Tier,Natur,insect,animal
+319	dragonfly	Libelle	Insekt,Tier,Natur,dragonfly,insect,animal
+320	damselfly	Kleinlibelle	Libelle,Insekt,Tier,Natur,insect,animal
+321	admiral	Admiral	Schmetterling,Insekt,Tier,Natur,butterfly,insect,animal
+322	ringlet	Schornsteinfeger	Schmetterling,Insekt,Tier,Natur,butterfly,insect,animal
+323	monarch	Monarchfalter	Schmetterling,Insekt,Tier,Natur,butterfly,insect,animal
+324	cabbage butterfly	Kohlweißling	Schmetterling,Insekt,Tier,Natur,butterfly,insect,animal
+325	sulphur butterfly	Zitronenfalter	Schmetterling,Insekt,Tier,Natur,butterfly,insect,animal
+326	lycaenid	Bläuling	Schmetterling,Insekt,Tier,Natur,butterfly,insect,animal
+327	starfish	Seestern	Meerestier,Meer,Strand,Tier,starfish,animal
+328	sea urchin	Seeigel	Meerestier,Meer,Tier,animal
+329	sea cucumber	Seegurke	Meerestier,Meer,Tier,animal
+330	wood rabbit	Kaninchen	Hase,Haustier,Tier,Natur,rabbit,bunny,animal
+331	hare	Feldhase	Hase,Kaninchen,Wildtier,Tier,Natur,hare,rabbit,animal
+332	Angora	Angorakaninchen	Kaninchen,Hase,Haustier,Tier,rabbit,animal
+333	hamster	Hamster	Nagetier,Haustier,Tier,animal
+334	porcupine	Stachelschwein	Nagetier,Wildtier,Tier,Natur,animal
+335	fox squirrel	Eichhörnchen	Nagetier,Wald,Wildtier,Tier,Natur,squirrel,animal
+336	marmot	Murmeltier	Nagetier,Berg,Wildtier,Tier,Natur,animal
+337	beaver	Biber	Nagetier,Fluss,Wildtier,Tier,Natur,beaver,animal
+338	guinea pig	Meerschweinchen	Nagetier,Haustier,Tier,guinea pig,animal
+339	sorrel	Pferd	Fuchs-Pferd,Reiten,Bauernhof,Tier,Natur,horse,animal
+340	zebra	Zebra	Safari,Wildtier,Tier,Natur,animal
+341	hog	Schwein	Hausschwein,Bauernhof,Tier,pig,animal
+342	wild boar	Wildschwein	Schwein,Wald,Wildtier,Tier,Natur,boar,animal
+343	warthog	Warzenschwein	Schwein,Wildtier,Safari,Tier,animal
+344	hippopotamus	Flusspferd	Nilpferd,Wildtier,Tier,Natur,hippo,animal
+345	ox	Ochse	Rind,Kuh,Bauernhof,Tier,cow,animal
+346	water buffalo	Wasserbüffel	Büffel,Rind,Wildtier,Tier,buffalo,animal
+347	bison	Bison	Büffel,Rind,Wildtier,Tier,Natur,bison,animal
+348	ram	Widder	Schaf,Bauernhof,Tier,sheep,animal
+349	bighorn	Dickhornschaf	Schaf,Berg,Wildtier,Tier,Natur,sheep,animal
+350	ibex	Steinbock	Ziege,Berg,Alpen,Wildtier,Tier,Natur,goat,animal
+351	hartebeest	Kuhantilope	Antilope,Wildtier,Tier,Natur,animal
+352	impala	Impala	Antilope,Wildtier,Safari,Tier,Natur,animal
+353	gazelle	Gazelle	Antilope,Wildtier,Safari,Tier,Natur,animal
+354	Arabian camel	Kamel	Dromedar,Wüste,Wildtier,Tier,camel,animal
+355	llama	Lama	Alpaka,Tier,Natur,llama,animal
+356	weasel	Wiesel	Marder,Wildtier,Tier,Natur,animal
+357	mink	Nerz	Marder,Wildtier,Tier,Natur,animal
+358	polecat	Iltis	Marder,Wildtier,Tier,Natur,animal
+359	black-footed ferret	Frettchen	Marder,Haustier,Tier,animal
+360	otter	Otter	Fischotter,Wassertier,Wildtier,Tier,Natur,otter,animal
+361	skunk	Stinktier	Wildtier,Tier,Natur,skunk,animal
+362	badger	Dachs	Wildtier,Wald,Tier,Natur,badger,animal
+363	armadillo	Gürteltier	Wildtier,Tier,Natur,animal
+364	three-toed sloth	Faultier	Wildtier,Tier,Natur,sloth,animal
+365	orangutan	Orang-Utan	Affe,Menschenaffe,Wildtier,Tier,Natur,monkey,ape,animal
+366	gorilla	Gorilla	Affe,Menschenaffe,Wildtier,Tier,Natur,monkey,ape,animal
+367	chimpanzee	Schimpanse	Affe,Menschenaffe,Wildtier,Tier,Natur,monkey,ape,animal
+368	gibbon	Gibbon	Affe,Wildtier,Tier,Natur,monkey,ape,animal
+369	siamang	Siamang	Affe,Wildtier,Tier,Natur,monkey,animal
+370	guenon	Guenon	Affe,Wildtier,Tier,Natur,monkey,animal
+371	patas	Patas	Affe,Wildtier,Tier,Natur,monkey,animal
+372	baboon	Pavian	Affe,Wildtier,Tier,Natur,monkey,animal
+373	macaque	Makak	Affe,Wildtier,Tier,Natur,monkey,animal
+374	langur	Langur	Affe,Wildtier,Tier,Natur,monkey,animal
+375	colobus	Colobus	Affe,Wildtier,Tier,Natur,monkey,animal
+376	proboscis monkey	Proboscis monkey	Affe,Wildtier,Tier,Natur,monkey,animal
+377	marmoset	Marmoset	Affe,Wildtier,Tier,Natur,monkey,animal
+378	capuchin	Capuchin	Affe,Wildtier,Tier,Natur,monkey,animal
+379	howler monkey	Howler monkey	Affe,Wildtier,Tier,Natur,monkey,animal
+380	titi	Titi	Affe,Wildtier,Tier,Natur,monkey,animal
+381	spider monkey	Spider monkey	Affe,Wildtier,Tier,Natur,monkey,animal
+382	squirrel monkey	Squirrel monkey	Affe,Wildtier,Tier,Natur,monkey,animal
+383	Madagascar cat	Katzenmaki	Lemur,Affe,Wildtier,Tier,Natur,animal
+384	indri	Indri	Affe,Wildtier,Tier,Natur,monkey,animal
+385	Indian elephant	Asiatischer Elefant	Elefant,Wildtier,Tier,Natur,elephant,animal
+386	African elephant	Afrikanischer Elefant	Elefant,Safari,Wildtier,Tier,Natur,elephant,animal
+387	lesser panda	Kleiner Panda	Roter Panda,Panda,Wildtier,Tier,Natur,panda,animal
+388	giant panda	Großer Panda	Pandabär,Panda,Bär,Bären,Wildtier,Tier,Natur,panda,bear,animal
+389	barracouta	Barracouta	Fisch,Wassertier,Tier,fish,animal
+390	eel	Aal	Fisch,Wassertier,Tier,fish,animal
+391	coho	Lachs	Fisch,Wassertier,Essen,Tier,salmon,fish,animal
+392	rock beauty	Rock beauty	Fisch,Wassertier,Tier,fish,animal
+393	anemone fish	Clownfisch	Anemonenfisch,Fisch,Koralle,Meer,Tier,fish,animal
+394	sturgeon	Sturgeon	Fisch,Wassertier,Tier,fish,animal
+395	gar	Gar	Fisch,Wassertier,Tier,fish,animal
+396	lionfish	Rotfeuerfisch	Fisch,Meerestier,Meer,Tier,fish,animal
+397	puffer	Kugelfisch	Fisch,Meerestier,Meer,Tier,fish,animal
+398	abacus	Abacus	Objekt,Sonstiges
+399	abaya	Abaya	Objekt,Sonstiges
+400	academic gown	Academic gown	Kleidung,Mode,clothing
+401	accordion	Akkordeon	Musikinstrument,Musik,instrument
+402	acoustic guitar	Akustikgitarre	Gitarre,Musikinstrument,Musik,guitar
+403	aircraft carrier	Flugzeugträger	Schiff,Militär,Meer,ship,boat
+404	airliner	Verkehrsflugzeug	Flugzeug,Luftfahrt,Reise,Urlaub,airplane,plane
+405	airship	Luftschiff	Zeppelin,Luftfahrt,Flugzeug,Himmel
+406	altar	Altar	Gebäude,Architektur,building,architecture
+407	ambulance	Krankenwagen	Rettungswagen,Fahrzeug,Auto,Notfall,ambulance,car
+408	amphibian	Amphibian	Objekt,Sonstiges
+409	analog clock	Analoguhr	Uhr,Wanduhr,Zeit,clock
+410	apiary	Apiary	Objekt,Sonstiges
+411	apron	Apron	Kleidung,Mode,clothing
+412	ashcan	Ashcan	Objekt,Sonstiges
+413	assault rifle	Assault rifle	Objekt,Sonstiges
+414	backpack	Rucksack	Tasche,Reise,Wandern,backpack
+415	bakery	Bäckerei	Geschäft,Essen,Brot,Gebäude,bakery
+416	balance beam	Balance beam	Sport,Freizeit,sport
+417	balloon	Heißluftballon	Ballon,Himmel,Fliegen,balloon
+418	ballpoint	Ballpoint	Sport,Freizeit,sport
+419	Band Aid	Band Aid	Objekt,Sonstiges
+420	banjo	Banjo	Musikinstrument,Musik,Gitarre
+421	bannister	Bannister	Objekt,Sonstiges
+422	barbell	Barbell	Sport,Freizeit,sport
+423	barber chair	Barber chair	Möbel,Einrichtung,Wohnung,furniture
+424	barbershop	Barbershop	Objekt,Sonstiges
+425	barn	Scheune	Bauernhof,Gebäude,Land,Haus,barn
+426	barometer	Barometer	Objekt,Sonstiges
+427	barrel	Fass	Holzfass,Behälter,Wein
+428	barrow	Barrow	Objekt,Sonstiges
+429	baseball	Baseball	Ball,Sport
+430	basketball	Basketball	Ball,Sport
+431	bassinet	Bassinet	Objekt,Sonstiges
+432	bassoon	Bassoon	Musikinstrument,Musik,instrument
+433	bathing cap	Bathing cap	Kleidung,Mode,clothing
+434	bath towel	Bath towel	Objekt,Sonstiges
+435	bathtub	Badewanne	Bad,Badezimmer,Möbel
+436	beach wagon	Kombi	Auto,PKW,Fahrzeug,Wagen,car,vehicle
+437	beacon	Leuchtturm	Turm,Meer,Küste,Gebäude,lighthouse
+438	beaker	Beaker	Objekt,Sonstiges
+439	bearskin	Bärenfellmütze	Mütze,Kleidung,Hut
+440	beer bottle	Bierflasche	Bier,Flasche,Getränk,Alkohol,beer
+441	beer glass	Bierglas	Bier,Glas,Getränk,Alkohol,beer
+442	bell cote	Bell cote	Gebäude,Architektur,building,architecture
+443	bib	Bib	Objekt,Sonstiges
+444	bicycle-built-for-two	Tandemfahrrad	Fahrrad,Rad,Sport,Fahrzeug,bicycle,bike
+445	bikini	Bikini	Bademode,Strand,Sommer,Kleidung,Urlaub
+446	binder	Binder	Objekt,Sonstiges
+447	binoculars	Fernglas	Optik,Natur,Wandern
+448	birdhouse	Vogelhaus	Garten,Vogel,Holz
+449	boathouse	Bootshaus	Boot,See,Gebäude,Wasser
+450	bobsled	Bobsled	Objekt,Sonstiges
+451	bolo tie	Bolo tie	Kleidung,Mode,clothing
+452	bonnet	Bonnet	Kleidung,Mode,clothing
+453	bookcase	Bücherregal	Regal,Bücher,Möbel,Wohnzimmer,Zimmer
+454	bookshop	Buchhandlung	Bücher,Geschäft,Gebäude
+455	bottlecap	Bottlecap	Kleidung,Mode,clothing
+456	bow	Bow	Objekt,Sonstiges
+457	bow tie	Bow tie	Kleidung,Mode,clothing
+458	brass	Brass	Objekt,Sonstiges
+459	brassiere	Brassiere	Kleidung,Mode,clothing
+460	breakwater	Wellenbrecher	Meer,Küste,Hafen,Wasser
+461	breastplate	Breastplate	Küche,Haushalt,Geschirr,kitchen
+462	broom	Broom	Werkzeug,Handwerk,tool
+463	bucket	Bucket	Objekt,Sonstiges
+464	buckle	Buckle	Objekt,Sonstiges
+465	bulletproof vest	Bulletproof vest	Objekt,Sonstiges
+466	bullet train	Hochgeschwindigkeitszug	Zug,ICE,Eisenbahn,Bahnhof,Verkehr,train
+467	butcher shop	Butcher shop	Objekt,Sonstiges
+468	cab	Taxi	Auto,PKW,Fahrzeug,Stadt,car,taxi
+469	caldron	Caldron	Objekt,Sonstiges
+470	candle	Kerze	Licht,Deko,Feuer,candle
+471	cannon	Kanone	Objekt,Sonstiges
+472	canoe	Kanu	Kajak,Boot,Wasser,See,Fluss,Sport,boat
+473	can opener	Can opener	Objekt,Sonstiges
+474	cardigan	Cardigan	Auto,Fahrzeug,Verkehr,car,vehicle
+475	car mirror	Car mirror	Auto,Fahrzeug,Verkehr,car,vehicle
+476	carousel	Carousel	Auto,Fahrzeug,Verkehr,car,vehicle
+477	carpenter's kit	Carpenter's kit	Auto,Fahrzeug,Verkehr,car,vehicle
+478	carton	Carton	Auto,Fahrzeug,Verkehr,car,vehicle
+479	car wheel	Autorad	Reifen,Felge,Auto,Fahrzeug,car
+480	cash machine	Geldautomat	Bank,Technik,Geld
+481	cassette	Cassette	Objekt,Sonstiges
+482	cassette player	Cassette player	Objekt,Sonstiges
+483	castle	Burg	Schloss,Gebäude,Architektur,Reise,castle
+484	catamaran	Katamaran	Segelboot,Boot,Schiff,Meer,boat,ship
+485	CD player	CD player	Technik,Elektronik,tech
+486	cello	Cello	Musikinstrument,Musik,Geige
+487	cellular telephone	Handy	Smartphone,Telefon,Technik,Elektronik,phone
+488	chain	Chain	Werkzeug,Handwerk,tool
+489	chainlink fence	Chainlink fence	Werkzeug,Handwerk,tool
+490	chain mail	Chain mail	Werkzeug,Handwerk,tool
+491	chain saw	Kettensäge	Werkzeug,Garten,Wald
+492	chest	Chest	Möbel,Einrichtung,Wohnung,furniture
+493	chiffonier	Chiffonier	Möbel,Einrichtung,Wohnung,furniture
+494	chime	Chime	Objekt,Sonstiges
+495	china cabinet	China cabinet	Auto,Fahrzeug,Verkehr,car,vehicle
+496	Christmas stocking	Christmas stocking	Objekt,Sonstiges
+497	church	Kirche	Kathedrale,Gebäude,Architektur,Religion,church
+498	cinema	Kino	Theater,Gebäude,Kultur
+499	cleaver	Cleaver	Werkzeug,Handwerk,tool
+500	cliff dwelling	Cliff dwelling	Objekt,Sonstiges
+501	cloak	Cloak	Kleidung,Mode,clothing
+502	clog	Clog	Objekt,Sonstiges
+503	cocktail shaker	Cocktail shaker	Objekt,Sonstiges
+504	coffee mug	Kaffeetasse	Kaffee,Tasse,Tee,Getränk,Frühstück,coffee,mug
+505	coffeepot	Kaffeekanne	Kaffee,Kanne,Getränk,coffee
+506	coil	Coil	Objekt,Sonstiges
+507	combination lock	Combination lock	Objekt,Sonstiges
+508	computer keyboard	Tastatur	Computer,Technik,Elektronik,PC,keyboard
+509	confectionery	Confectionery	Objekt,Sonstiges
+510	container ship	Containerschiff	Schiff,Hafen,Meer,Frachter,ship
+511	convertible	Cabrio	Auto,PKW,Fahrzeug,Sportwagen,car,vehicle
+512	corkscrew	Corkscrew	Werkzeug,Handwerk,tool
+513	cornet	Cornet	Musikinstrument,Musik,instrument
+514	cowboy boot	Cowboy boot	Kleidung,Mode,clothing
+515	cowboy hat	Cowboy hat	Kleidung,Mode,clothing
+516	cradle	Cradle	Möbel,Einrichtung,Wohnung,furniture
+517	crane	Crane	Objekt,Sonstiges
+518	crash helmet	Sturzhelm	Helm,Motorrad,Fahrrad,Schutz,Sport
+519	crate	Crate	Objekt,Sonstiges
+520	crib	Crib	Möbel,Einrichtung,Wohnung,furniture
+521	Crock Pot	Crock Pot	Küche,Haushalt,Geschirr,kitchen
+522	croquet ball	Croquet ball	Sport,Freizeit,sport
+523	crutch	Crutch	Objekt,Sonstiges
+524	cuirass	Cuirass	Objekt,Sonstiges
+525	dam	Staudamm	Wasser,See,Fluss,Architektur,Natur,dam
+526	desk	Schreibtisch	Tisch,Büro,Möbel,Zimmer,desk
+527	desktop computer	Desktop-Computer	Computer,PC,Monitor,Technik,Elektronik,computer
+528	dial telephone	Dial telephone	Objekt,Sonstiges
+529	diaper	Diaper	Kleidung,Mode,clothing
+530	digital clock	Digitaluhr	Uhr,Wecker,Zeit,Elektronik,clock
+531	digital watch	Digitalarmbanduhr	Uhr,Armbanduhr,Smartwatch,Zeit,watch
+532	dining table	Esstisch	Tisch,Möbel,Wohnung,Küche,table
+533	dishrag	Dishrag	Objekt,Sonstiges
+534	dishwasher	Spülmaschine	Küche,Haushaltsgerät,Elektronik
+535	disk brake	Disk brake	Objekt,Sonstiges
+536	dock	Bootssteg	Steg,Hafen,Boot,See,Meer,Wasser
+537	dogsled	Hundeschlitten	Schlitten,Hund,Schnee,Winter
+538	dome	Kuppel	Kirche,Gebäude,Architektur,dome
+539	doormat	Doormat	Objekt,Sonstiges
+540	drilling platform	Drilling platform	Werkzeug,Handwerk,tool
+541	drum	Trommel	Schlagzeug,Musikinstrument,Musik,drum
+542	drumstick	Drumstick	Musikinstrument,Musik,instrument
+543	dumbbell	Hantel	Fitness,Sport,Training,Gym
+544	Dutch oven	Dutch oven	Objekt,Sonstiges
+545	electric fan	Electric fan	Objekt,Sonstiges
+546	electric guitar	E-Gitarre	Gitarre,Musikinstrument,Musik,Rock,guitar
+547	electric locomotive	Elektrolokomotive	Zug,Lokomotive,Eisenbahn,Verkehr,train
+548	entertainment center	Entertainment center	Objekt,Sonstiges
+549	envelope	Envelope	Objekt,Sonstiges
+550	espresso maker	Espressomaschine	Kaffee,Küche,Haushaltsgerät,coffee
+551	face powder	Face powder	Objekt,Sonstiges
+552	feather boa	Feather boa	Objekt,Sonstiges
+553	file	File	Objekt,Sonstiges
+554	fireboat	Fireboat	Boot,Schiff,Wasser,Meer,boat,ship
+555	fire engine	Feuerwehrauto	Feuerwehr,Auto,LKW,Fahrzeug,Notfall,truck
+556	fire screen	Fire screen	Objekt,Sonstiges
+557	flagpole	Flagpole	Objekt,Sonstiges
+558	flute	Flöte	Musikinstrument,Musik
+559	folding chair	Folding chair	Möbel,Einrichtung,Wohnung,furniture
+560	football helmet	Football helmet	Sport,Freizeit,sport
+561	forklift	Forklift	Objekt,Sonstiges
+562	fountain	Springbrunnen	Brunnen,Wasser,Park,Stadt,fountain
+563	fountain pen	Fountain pen	Objekt,Sonstiges
+564	four-poster	Four-poster	Objekt,Sonstiges
+565	freight car	Güterwaggon	Zug,Eisenbahn,Verkehr,train
+566	French horn	French horn	Musikinstrument,Musik,instrument
+567	frying pan	Bratpfanne	Pfanne,Küche,Kochen
+568	fur coat	Fur coat	Kleidung,Mode,clothing
+569	garbage truck	Müllwagen	LKW,Fahrzeug,truck
+570	gasmask	Gasmask	Objekt,Sonstiges
+571	gas pump	Zapfsäule	Tankstelle,Auto,Kraftstoff
+572	goblet	Goblet	Küche,Haushalt,Geschirr,kitchen
+573	go-kart	Go-Kart	Auto,Rennen,Fahrzeug,Sport,car
+574	golf ball	Golfball	Golf,Ball,Sport
+575	golfcart	Golfwagen	Golf,Fahrzeug,Sport
+576	gondola	Gondel	Boot,Venedig,Wasser,Reise,boat
+577	gong	Gong	Objekt,Sonstiges
+578	gown	Gown	Kleidung,Mode,clothing
+579	grand piano	Konzertflügel	Klavier,Piano,Musikinstrument,Musik,piano
+580	greenhouse	Gewächshaus	Garten,Pflanzen,Glas,Natur
+581	grille	Grille	Objekt,Sonstiges
+582	grocery store	Supermarkt	Geschäft,Einkaufen,Essen
+583	guillotine	Guillotine	Objekt,Sonstiges
+584	hair slide	Hair slide	Objekt,Sonstiges
+585	hair spray	Hair spray	Objekt,Sonstiges
+586	half track	Half track	Objekt,Sonstiges
+587	hammer	Hammer	Werkzeug,Handwerk
+588	hamper	Hamper	Objekt,Sonstiges
+589	hand blower	Hand blower	Objekt,Sonstiges
+590	hand-held computer	Hand-held computer	Technik,Elektronik,tech
+591	handkerchief	Handkerchief	Objekt,Sonstiges
+592	hard disc	Festplatte	Computer,Technik,Elektronik
+593	harmonica	Harmonica	Musikinstrument,Musik,instrument
+594	harp	Harfe	Musikinstrument,Musik
+595	harvester	Harvester	Objekt,Sonstiges
+596	hatchet	Hatchet	Kleidung,Mode,clothing
+597	holster	Holster	Objekt,Sonstiges
+598	home theater	Heimkino	Fernseher,Wohnzimmer,Technik,Elektronik
+599	honeycomb	Honeycomb	Objekt,Sonstiges
+600	hook	Hook	Werkzeug,Handwerk,tool
+601	hoopskirt	Hoopskirt	Kleidung,Mode,clothing
+602	horizontal bar	Horizontal bar	Sport,Freizeit,sport
+603	horse cart	Horse cart	Auto,Fahrzeug,Verkehr,car,vehicle
+604	hourglass	Sanduhr	Uhr,Zeit,hourglass
+605	iPod	IPod	Technik,Elektronik,tech
+606	iron	Iron	Objekt,Sonstiges
+607	jack-o'-lantern	Kürbislaterne	Kürbis,Halloween,Herbst,Deko,pumpkin
+608	jean	Jeans	Hose,Kleidung,Mode
+609	jeep	Geländewagen	Jeep,SUV,Auto,PKW,Fahrzeug,car,vehicle
+610	jersey	Jersey	Kleidung,Mode,clothing
+611	jigsaw puzzle	Jigsaw puzzle	Werkzeug,Handwerk,tool
+612	jinrikisha	Jinrikisha	Objekt,Sonstiges
+613	joystick	Joystick	Technik,Elektronik,tech
+614	kimono	Kimono	Kleidung,Mode,clothing
+615	knee pad	Knee pad	Objekt,Sonstiges
+616	knot	Knot	Objekt,Sonstiges
+617	lab coat	Lab coat	Kleidung,Mode,clothing
+618	ladle	Ladle	Küche,Haushalt,Geschirr,kitchen
+619	lampshade	Lampshade	Objekt,Sonstiges
+620	laptop	Laptop	Notebook,Computer,Technik,Elektronik,PC,laptop,computer
+621	lawn mower	Rasenmäher	Garten,Werkzeug,Maschine
+622	lens cap	Lens cap	Kamera,Foto,Fotografie,Technik,camera
+623	letter opener	Letter opener	Objekt,Sonstiges
+624	library	Bibliothek	Bücher,Gebäude,Raum
+625	lifeboat	Rettungsboot	Boot,Schiff,Meer,Wasser,boat
+626	lighter	Lighter	Objekt,Sonstiges
+627	limousine	Limousine	Auto,PKW,Fahrzeug,Luxus,car,vehicle
+628	liner	Kreuzfahrtschiff	Schiff,Meer,Urlaub,Reise,ship,boat
+629	lipstick	Lipstick	Objekt,Sonstiges
+630	Loafer	Loafer	Objekt,Sonstiges
+631	lotion	Lotion	Objekt,Sonstiges
+632	loudspeaker	Lautsprecher	Box,Musik,Audio,Technik,Elektronik
+633	loupe	Loupe	Objekt,Sonstiges
+634	lumbermill	Lumbermill	Objekt,Sonstiges
+635	magnetic compass	Magnetic compass	Objekt,Sonstiges
+636	mailbag	Mailbag	Objekt,Sonstiges
+637	mailbox	Mailbox	Objekt,Sonstiges
+638	maillot	Maillot	Kleidung,Mode,clothing
+639	maillot	Maillot	Kleidung,Mode,clothing
+640	manhole cover	Manhole cover	Objekt,Sonstiges
+641	maraca	Maraca	Musikinstrument,Musik,instrument
+642	marimba	Marimba	Musikinstrument,Musik,instrument
+643	mask	Maske	Objekt,Sonstiges
+644	matchstick	Matchstick	Objekt,Sonstiges
+645	maypole	Maypole	Objekt,Sonstiges
+646	maze	Maze	Objekt,Sonstiges
+647	measuring cup	Measuring cup	Küche,Haushalt,Geschirr,kitchen
+648	medicine chest	Medicine chest	Möbel,Einrichtung,Wohnung,furniture
+649	megalith	Megalith	Objekt,Sonstiges
+650	microphone	Mikrofon	Audio,Musik,Technik
+651	microwave	Mikrowelle	Küche,Haushaltsgerät,Elektronik
+652	military uniform	Military uniform	Kleidung,Mode,clothing
+653	milk can	Milk can	Objekt,Sonstiges
+654	minibus	Kleinbus	Bus,Auto,Fahrzeug,Van,bus,car
+655	miniskirt	Miniskirt	Kleidung,Mode,clothing
+656	minivan	Van	Minivan,Familienauto,Auto,PKW,Fahrzeug,car,vehicle
+657	missile	Missile	Flugzeug,Luftfahrt,airplane,plane
+658	mitten	Mitten	Kleidung,Mode,clothing
+659	mixing bowl	Mixing bowl	Küche,Haushalt,Geschirr,kitchen
+660	mobile home	Wohnmobil	Camper,Reise,Urlaub,Fahrzeug,Auto
+661	Model T	Oldtimer	Auto,PKW,Fahrzeug,Klassiker,car,vehicle
+662	modem	Modem	Technik,Elektronik,tech
+663	monastery	Kloster	Kirche,Gebäude,Architektur,Reise
+664	monitor	Monitor	Bildschirm,Computer,PC,Technik,Elektronik,screen
+665	moped	Moped	Motorrad,Roller,Zweirad,Fahrzeug,motorcycle,bike
+666	mortar	Mortar	Objekt,Sonstiges
+667	mortarboard	Mortarboard	Objekt,Sonstiges
+668	mosque	Moschee	Gebäude,Architektur,Religion,Reise,mosque
+669	mosquito net	Mosquito net	Objekt,Sonstiges
+670	motor scooter	Motorroller	Roller,Motorrad,Zweirad,Fahrzeug,scooter,motorcycle
+671	mountain bike	Mountainbike	Fahrrad,Rad,Sport,Wald,Natur,bicycle,bike
+672	mountain tent	Zelt	Camping,Outdoor,Urlaub,Berg,Natur,tent
+673	mouse	Computermaus	Maus,Computer,PC,Technik,Elektronik,mouse
+674	mousetrap	Mousetrap	Technik,Elektronik,tech
+675	moving van	Umzugswagen	LKW,Fahrzeug,Transporter,truck
+676	muzzle	Muzzle	Objekt,Sonstiges
+677	nail	Nail	Werkzeug,Handwerk,tool
+678	neck brace	Neck brace	Objekt,Sonstiges
+679	necklace	Necklace	Objekt,Sonstiges
+680	nipple	Nipple	Objekt,Sonstiges
+681	notebook	Notebook	Laptop,Computer,Technik,Elektronik,laptop
+682	obelisk	Obelisk	Objekt,Sonstiges
+683	oboe	Oboe	Musikinstrument,Musik,instrument
+684	ocarina	Ocarina	Auto,Fahrzeug,Verkehr,car,vehicle
+685	odometer	Odometer	Gebäude,Architektur,building,architecture
+686	oil filter	Oil filter	Objekt,Sonstiges
+687	organ	Orgel	Kirche,Musikinstrument,Musik
+688	oscilloscope	Oscilloscope	Technik,Elektronik,tech
+689	overskirt	Overskirt	Kleidung,Mode,clothing
+690	oxcart	Oxcart	Auto,Fahrzeug,Verkehr,car,vehicle
+691	oxygen mask	Oxygen mask	Objekt,Sonstiges
+692	packet	Packet	Objekt,Sonstiges
+693	paddle	Paddle	Objekt,Sonstiges
+694	paddlewheel	Paddlewheel	Objekt,Sonstiges
+695	padlock	Padlock	Werkzeug,Handwerk,tool
+696	paintbrush	Paintbrush	Objekt,Sonstiges
+697	pajama	Pajama	Kleidung,Mode,clothing
+698	palace	Palast	Schloss,Gebäude,Architektur,Reise,palace
+699	panpipe	Panpipe	Musikinstrument,Musik,instrument
+700	paper towel	Paper towel	Objekt,Sonstiges
+701	parachute	Fallschirm	Sport,Himmel,Fliegen,parachute
+702	parallel bars	Parallel bars	Sport,Freizeit,sport
+703	park bench	Parkbank	Bank,Park,Natur,Garten,bench
+704	parking meter	Parking meter	Objekt,Sonstiges
+705	passenger car	Personenwagen	Zug,Waggon,Eisenbahn,Verkehr,train
+706	patio	Terrasse	Garten,Haus,Outdoor,Sommer,patio
+707	pay-phone	Pay-phone	Objekt,Sonstiges
+708	pedestal	Pedestal	Objekt,Sonstiges
+709	pencil box	Pencil box	Objekt,Sonstiges
+710	pencil sharpener	Pencil sharpener	Musikinstrument,Musik,instrument
+711	perfume	Perfume	Objekt,Sonstiges
+712	Petri dish	Petri dish	Objekt,Sonstiges
+713	photocopier	Photocopier	Bauwerk,Architektur,Landschaft
+714	pick	Pick	Objekt,Sonstiges
+715	pickelhaube	Pickelhaube	Objekt,Sonstiges
+716	picket fence	Picket fence	Objekt,Sonstiges
+717	pickup	Pickup	Auto,Geländewagen,LKW,Fahrzeug,truck,car
+718	pier	Pier	Steg,Meer,Hafen,Strand,Wasser
+719	piggy bank	Sparschwein	Geld,Schwein,Deko
+720	pill bottle	Pill bottle	Küche,Haushalt,Geschirr,kitchen
+721	pillow	Kissen	Bett,Sofa,Möbel,Wohnung
+722	ping-pong ball	Ping-pong ball	Sport,Freizeit,sport
+723	pinwheel	Pinwheel	Objekt,Sonstiges
+724	pirate	Pirate	Objekt,Sonstiges
+725	pitcher	Pitcher	Küche,Haushalt,Geschirr,kitchen
+726	plane	Flugzeug	Jet,Luftfahrt,Reise,Himmel,airplane,plane
+727	planetarium	Planetarium	Flugzeug,Luftfahrt,airplane,plane
+728	plastic bag	Plastic bag	Objekt,Sonstiges
+729	plate rack	Plate rack	Küche,Haushalt,Geschirr,kitchen
+730	plow	Plow	Werkzeug,Handwerk,tool
+731	plunger	Plunger	Objekt,Sonstiges
+732	Polaroid camera	Sofortbildkamera	Kamera,Foto,Fotografie,Technik,camera
+733	pole	Pole	Objekt,Sonstiges
+734	police van	Polizeiwagen	Polizei,Auto,Fahrzeug,Notfall,police,car
+735	poncho	Poncho	Kleidung,Mode,clothing
+736	pool table	Billardtisch	Billard,Spiel,Tisch
+737	pop bottle	Pop bottle	Küche,Haushalt,Geschirr,kitchen
+738	pot	Topf	Küche,Haushalt,Geschirr,kitchen
+739	potter's wheel	Potter's wheel	Küche,Haushalt,Geschirr,kitchen
+740	power drill	Power drill	Werkzeug,Handwerk,tool
+741	prayer rug	Prayer rug	Objekt,Sonstiges
+742	printer	Drucker	Büro,Computer,Technik,Elektronik
+743	prison	Prison	Gebäude,Architektur,building,architecture
+744	projectile	Projectile	Objekt,Sonstiges
+745	projector	Projector	Technik,Elektronik,tech
+746	puck	Puck	Sport,Freizeit,sport
+747	punching bag	Punching bag	Objekt,Sonstiges
+748	purse	Handtasche	Tasche,Mode,Accessoire
+749	quill	Quill	Objekt,Sonstiges
+750	quilt	Quilt	Objekt,Sonstiges
+751	racer	Rennwagen	Auto,Sportwagen,Rennen,Fahrzeug,car,vehicle
+752	racket	Tennisschläger	Tennis,Sport,Schläger
+753	radiator	Radiator	Objekt,Sonstiges
+754	radio	Radio	Musik,Audio,Technik,Elektronik
+755	radio telescope	Radio telescope	Technik,Elektronik,tech
+756	rain barrel	Rain barrel	Objekt,Sonstiges
+757	recreational vehicle	Wohnwagen	Wohnmobil,Camper,Camping,Urlaub,Fahrzeug
+758	reel	Reel	Objekt,Sonstiges
+759	reflex camera	Spiegelreflexkamera	Kamera,Foto,Fotografie,DSLR,Technik,camera
+760	refrigerator	Kühlschrank	Küche,Haushaltsgerät,Elektronik
+761	remote control	Fernbedienung	Fernseher,Technik,Elektronik
+762	restaurant	Restaurant	Café,Essen,Trinken,Gebäude,Lokal
+763	revolver	Revolver	Objekt,Sonstiges
+764	rifle	Gewehr	Objekt,Sonstiges
+765	rocking chair	Schaukelstuhl	Stuhl,Möbel,Wohnung
+766	rotisserie	Rotisserie	Objekt,Sonstiges
+767	rubber eraser	Rubber eraser	Objekt,Sonstiges
+768	rugby ball	Rugby ball	Sport,Freizeit,sport
+769	rule	Rule	Objekt,Sonstiges
+770	running shoe	Laufschuh	Schuh,Sneaker,Sport,Laufen,Kleidung,shoe
+771	safe	Safe	Objekt,Sonstiges
+772	safety pin	Safety pin	Objekt,Sonstiges
+773	saltshaker	Saltshaker	Objekt,Sonstiges
+774	sandal	Sandal	Kleidung,Mode,clothing
+775	sarong	Sarong	Objekt,Sonstiges
+776	sax	Saxophon	Musikinstrument,Musik
+777	scabbard	Scabbard	Auto,Fahrzeug,Verkehr,car,vehicle
+778	scale	Scale	Objekt,Sonstiges
+779	school bus	Schulbus	Bus,Fahrzeug,Verkehr,bus
+780	schooner	Segelschiff	Schiff,Segelboot,Boot,Meer,ship,boat
+781	scoreboard	Scoreboard	Objekt,Sonstiges
+782	screen	Bildschirm	Monitor,Fernseher,Display,Technik,Elektronik,screen
+783	screw	Screw	Werkzeug,Handwerk,tool
+784	screwdriver	Screwdriver	Werkzeug,Handwerk,tool
+785	seat belt	Seat belt	Objekt,Sonstiges
+786	sewing machine	Sewing machine	Flugzeug,Luftfahrt,airplane,plane
+787	shield	Schild	Objekt,Sonstiges
+788	shoe shop	Shoe shop	Kleidung,Mode,clothing
+789	shoji	Shoji	Objekt,Sonstiges
+790	shopping basket	Shopping basket	Objekt,Sonstiges
+791	shopping cart	Einkaufswagen	Einkaufen,Supermarkt
+792	shovel	Shovel	Werkzeug,Handwerk,tool
+793	shower cap	Shower cap	Kleidung,Mode,clothing
+794	shower curtain	Shower curtain	Objekt,Sonstiges
+795	ski	Ski	Skifahren,Schnee,Winter,Berg,Sport,ski
+796	ski mask	Ski mask	Sport,Freizeit,sport
+797	sleeping bag	Schlafsack	Camping,Outdoor,Zelt
+798	slide rule	Slide rule	Objekt,Sonstiges
+799	sliding door	Sliding door	Objekt,Sonstiges
+800	slot	Slot	Objekt,Sonstiges
+801	snorkel	Schnorchel	Tauchen,Meer,Strand,Urlaub,Wasser
+802	snowmobile	Schneemobil	Schnee,Winter,Fahrzeug
+803	snowplow	Schneepflug	Schnee,Winter,Fahrzeug,LKW
+804	soap dispenser	Soap dispenser	Objekt,Sonstiges
+805	soccer ball	Fußball	Ball,Sport,soccer,football
+806	sock	Sock	Kleidung,Mode,clothing
+807	solar dish	Solar dish	Objekt,Sonstiges
+808	sombrero	Sombrero	Kleidung,Mode,clothing
+809	soup bowl	Suppenschüssel	Suppe,Essen,Geschirr,Küche
+810	space bar	Space bar	Objekt,Sonstiges
+811	space heater	Space heater	Objekt,Sonstiges
+812	space shuttle	Space Shuttle	Rakete,Raumfahrt,Weltall,Flugzeug
+813	spatula	Spatula	Küche,Haushalt,Geschirr,kitchen
+814	speedboat	Schnellboot	Motorboot,Boot,Meer,See,Wasser,boat
+815	spider web	Spinnennetz	Spinne,Natur,Wald
+816	spindle	Spindle	Objekt,Sonstiges
+817	sports car	Sportwagen	Auto,PKW,Fahrzeug,Luxus,car,vehicle
+818	spotlight	Spotlight	Küche,Haushalt,Geschirr,kitchen
+819	stage	Stage	Objekt,Sonstiges
+820	steam locomotive	Dampflokomotive	Zug,Lokomotive,Eisenbahn,Historisch,train
+821	steel arch bridge	Stahlbogenbrücke	Brücke,Architektur,Stadt,Fluss,bridge
+822	steel drum	Steel drum	Musikinstrument,Musik,instrument
+823	stethoscope	Stethoscope	Objekt,Sonstiges
+824	stole	Stole	Kleidung,Mode,clothing
+825	stone wall	Steinmauer	Mauer,Garten,Architektur,Wand
+826	stopwatch	Stoppuhr	Uhr,Zeit,Sport
+827	stove	Herd	Ofen,Küche,Kochen,Haushaltsgerät
+828	strainer	Strainer	Zug,Eisenbahn,Verkehr,train
+829	streetcar	Straßenbahn	Bahn,Zug,Stadt,Verkehr,tram,train
+830	stretcher	Stretcher	Objekt,Sonstiges
+831	studio couch	Sofa	Couch,Möbel,Wohnzimmer,Wohnung,couch
+832	stupa	Stupa	Gebäude,Architektur,building,architecture
+833	submarine	U-Boot	Schiff,Meer,Militär,Wasser
+834	suit	Anzug	Kleidung,Mode,Geschäft
+835	sundial	Sundial	Uhr,Zeit,clock,watch
+836	sunglass	Sonnenbrille	Brille,Sommer,Strand,Mode,sunglasses
+837	sunglasses	Sonnenbrille	Brille,Sommer,Strand,Mode,sunglasses
+838	sunscreen	Sunscreen	Objekt,Sonstiges
+839	suspension bridge	Hängebrücke	Brücke,Architektur,Stadt,Wasser,bridge
+840	swab	Swab	Objekt,Sonstiges
+841	sweatshirt	Pullover	Sweatshirt,Kleidung,Mode
+842	swimming trunks	Badehose	Bademode,Strand,Sommer,Urlaub,Schwimmen
+843	swing	Schaukel	Spielplatz,Park,Garten,Kinder
+844	switch	Switch	Objekt,Sonstiges
+845	syringe	Syringe	Objekt,Sonstiges
+846	table lamp	Tischlampe	Lampe,Licht,Möbel,Wohnung,lamp
+847	tank	Panzer	Militär,Fahrzeug,tank
+848	tape player	Tape player	Technik,Elektronik,tech
+849	teapot	Teekanne	Tee,Kanne,Getränk,Küche
+850	teddy	Teddybär	Teddy,Bär,Stofftier,Kuscheltier,Spielzeug,teddy,bear
+851	television	Fernseher	TV,Bildschirm,Wohnzimmer,Technik,Elektronik,tv
+852	tennis ball	Tennisball	Tennis,Ball,Sport
+853	thatch	Thatch	Kleidung,Mode,clothing
+854	theater curtain	Theater curtain	Objekt,Sonstiges
+855	thimble	Thimble	Objekt,Sonstiges
+856	thresher	Thresher	Objekt,Sonstiges
+857	throne	Throne	Möbel,Einrichtung,Wohnung,furniture
+858	tile roof	Tile roof	Objekt,Sonstiges
+859	toaster	Toaster	Küche,Frühstück,Haushaltsgerät,Elektronik
+860	tobacco shop	Tobacco shop	Objekt,Sonstiges
+861	toilet seat	Toilet seat	Objekt,Sonstiges
+862	torch	Torch	Objekt,Sonstiges
+863	totem pole	Totem pole	Objekt,Sonstiges
+864	tow truck	Abschleppwagen	LKW,Auto,Fahrzeug,truck
+865	toyshop	Toyshop	Objekt,Sonstiges
+866	tractor	Traktor	Bauernhof,Landwirtschaft,Fahrzeug,tractor
+867	trailer truck	Sattelzug	LKW,Lastwagen,Fahrzeug,Verkehr,truck
+868	tray	Tray	Objekt,Sonstiges
+869	trench coat	Trench coat	Kleidung,Mode,clothing
+870	tricycle	Dreirad	Fahrrad,Kinder,Fahrzeug,Spielzeug
+871	trimaran	Trimaran	Segelboot,Boot,Meer,ship,boat
+872	tripod	Stativ	Kamera,Fotografie,Foto,Technik
+873	triumphal arch	Triumphbogen	Denkmal,Architektur,Stadt,Reise
+874	trolleybus	Obus	Bus,Stadt,Verkehr,bus
+875	trombone	Posaune	Musikinstrument,Musik
+876	tub	Badewanne	Bad,Badezimmer,Wasser
+877	turnstile	Turnstile	Objekt,Sonstiges
+878	typewriter keyboard	Typewriter keyboard	Technik,Elektronik,tech
+879	umbrella	Regenschirm	Schirm,Regen,Wetter,umbrella
+880	unicycle	Einrad	Fahrrad,Sport,Fahrzeug
+881	upright	Klavier	Piano,Musikinstrument,Musik,piano
+882	vacuum	Staubsauger	Haushaltsgerät,Technik,Wohnung
+883	vase	Vase	Blume,Deko,Keramik,Wohnung
+884	vault	Vault	Objekt,Sonstiges
+885	velvet	Velvet	Objekt,Sonstiges
+886	vending machine	Vending machine	Objekt,Sonstiges
+887	vestment	Vestment	Kleidung,Mode,clothing
+888	viaduct	Viadukt	Brücke,Architektur,Eisenbahn,Landschaft,bridge
+889	violin	Geige	Violine,Musikinstrument,Musik,violin
+890	volleyball	Volleyball	Ball,Sport,Strand
+891	waffle iron	Waffle iron	Objekt,Sonstiges
+892	wall clock	Wanduhr	Uhr,Zeit,Wohnung,clock
+893	wallet	Geldbörse	Portemonnaie,Geld,Accessoire
+894	wardrobe	Kleiderschrank	Schrank,Möbel,Schlafzimmer,Wohnung
+895	warplane	Kampfflugzeug	Flugzeug,Jet,Militär,Luftfahrt,airplane,plane
+896	washbasin	Waschbecken	Bad,Badezimmer,Wasser
+897	washer	Waschmaschine	Haushaltsgerät,Wäsche,Elektronik
+898	water bottle	Wasserflasche	Flasche,Wasser,Getränk,bottle
+899	water jug	Water jug	Küche,Haushalt,Geschirr,kitchen
+900	water tower	Wasserturm	Turm,Gebäude,Architektur
+901	whiskey jug	Whiskey jug	Küche,Haushalt,Geschirr,kitchen
+902	whistle	Whistle	Objekt,Sonstiges
+903	wig	Wig	Kleidung,Mode,clothing
+904	window screen	Window screen	Objekt,Sonstiges
+905	window shade	Window shade	Objekt,Sonstiges
+906	Windsor tie	Windsor tie	Kleidung,Mode,clothing
+907	wine bottle	Weinflasche	Wein,Flasche,Getränk,Alkohol,wine
+908	wing	Flugzeugflügel	Flugzeug,Himmel,Reise,Wolken,airplane,wing
+909	wok	Wok	Küche,Haushalt,Geschirr,kitchen
+910	wooden spoon	Wooden spoon	Küche,Haushalt,Geschirr,kitchen
+911	wool	Wool	Objekt,Sonstiges
+912	worm fence	Worm fence	Objekt,Sonstiges
+913	wreck	Wreck	Objekt,Sonstiges
+914	yawl	Segelyacht	Yacht,Segelboot,Boot,Meer,boat,ship
+915	yurt	Jurte	Zelt,Gebäude,Reise
+916	web site	Website	Internet,Bildschirm,Screenshot,Computer,Technik,web
+917	comic book	Comicbuch	Comic,Buch,Lesen,Zeichnung
+918	crossword puzzle	Crossword puzzle	Objekt,Sonstiges
+919	street sign	Verkehrsschild	Schild,Straße,Verkehr,Stadt
+920	traffic light	Ampel	Verkehr,Straße,Stadt,Licht
+921	book jacket	Buchcover	Buch,Lesen,Literatur,book
+922	menu	Speisekarte	Restaurant,Essen,Trinken
+923	plate	Teller	Geschirr,Essen,Küche,Mahlzeit
+924	guacamole	Guacamole	Avocado,Dip,Essen,Lebensmittel,food
+925	consomme	Suppe	Brühe,Essen,Lebensmittel,food
+926	hot pot	Eintopf	Suppe,Essen,Lebensmittel,food
+927	trifle	Dessert	Nachtisch,Süßigkeit,Kuchen,Essen,food
+928	ice cream	Eiscreme	Eis,Dessert,Süßigkeit,Sommer,Essen,ice cream,food
+929	ice lolly	Eis am Stiel	Eis,Dessert,Sommer,Essen,food
+930	French loaf	Baguette	Brot,Backware,Essen,Frühstück,bread,food
+931	bagel	Bagel	Brötchen,Brot,Backware,Essen,food
+932	pretzel	Brezel	Gebäck,Backware,Essen,pretzel,food
+933	cheeseburger	Cheeseburger	Burger,Hamburger,Fast Food,Essen,burger,food
+934	hotdog	Hotdog	Wurst,Fast Food,Essen,hotdog,food
+935	mashed potato	Kartoffelpüree	Kartoffel,Beilage,Essen,food
+936	head cabbage	Kohl	Gemüse,Essen,Gesund,vegetable,food
+937	broccoli	Brokkoli	Gemüse,Essen,Gesund,broccoli,vegetable,food
+938	cauliflower	Blumenkohl	Gemüse,Essen,Gesund,vegetable,food
+939	zucchini	Zucchini	Gemüse,Essen,Gesund,vegetable,food
+940	spaghetti squash	Spaghettikürbis	Kürbis,Gemüse,Essen,food
+941	acorn squash	Eichelkürbis	Kürbis,Gemüse,Essen,food
+942	butternut squash	Butternut-Kürbis	Kürbis,Gemüse,Essen,food
+943	cucumber	Gurke	Gemüse,Salat,Essen,Gesund,cucumber,vegetable,food
+944	artichoke	Artischocke	Gemüse,Essen,Gesund,vegetable,food
+945	bell pepper	Paprika	Gemüse,Essen,Gesund,pepper,vegetable,food
+946	cardoon	Kardone	Gemüse,Pflanze,Essen
+947	mushroom	Pilz	Wald,Natur,Essen,mushroom,fungus
+948	Granny Smith	Grüner Apfel	Apfel,Obst,Frucht,Essen,Gesund,apple,fruit,food
+949	strawberry	Erdbeere	Beere,Obst,Frucht,Sommer,Essen,strawberry,fruit,food
+950	orange	Orange	Apfelsine,Zitrusfrucht,Obst,Frucht,Essen,orange,fruit,food
+951	lemon	Zitrone	Zitrusfrucht,Obst,Frucht,Essen,lemon,fruit,food
+952	fig	Feige	Obst,Frucht,Essen,fruit,food
+953	pineapple	Ananas	Obst,Frucht,Sommer,Tropisch,Essen,pineapple,fruit,food
+954	banana	Banane	Obst,Frucht,Essen,Gesund,banana,fruit,food
+955	jackfruit	Jackfrucht	Obst,Frucht,Essen,fruit,food
+956	custard apple	Zimtapfel	Obst,Frucht,Essen,fruit,food
+957	pomegranate	Granatapfel	Obst,Frucht,Essen,fruit,food
+958	hay	Heu	Feld,Bauernhof,Landschaft,Sommer,Natur
+959	carbonara	Spaghetti Carbonara	Pasta,Nudeln,Italienisch,Essen,pasta,food
+960	chocolate sauce	Schokoladensoße	Schokolade,Dessert,Süßigkeit,Essen,chocolate,food
+961	dough	Teig	Backen,Brot,Küche,Essen
+962	meat loaf	Hackbraten	Fleisch,Essen,Mahlzeit,food
+963	pizza	Pizza	Italienisch,Fast Food,Essen,pizza,food
+964	potpie	Pastete	Kuchen,Auflauf,Essen,food
+965	burrito	Burrito	Wrap,Mexikanisch,Essen,food
+966	red wine	Rotwein	Wein,Glas,Getränk,Alkohol,wine,drink
+967	espresso	Espresso	Kaffee,Tasse,Getränk,Frühstück,coffee,drink
+968	cup	Tasse	Kaffee,Tee,Getränk,Geschirr,cup,coffee
+969	eggnog	Eierpunsch	Getränk,Winter,Weihnachten,drink
+970	alp	Alpen	Berg,Berge,Gebirge,Gipfel,Landschaft,Wandern,Schnee,Natur,mountain,alp,nature
+971	bubble	Seifenblase	Blase,Wasser,Licht,bubble
+972	cliff	Klippe	Felsen,Küste,Meer,Landschaft,Natur,cliff,nature
+973	coral reef	Korallenriff	Koralle,Meer,Unterwasser,Tauchen,Fisch,Natur,coral,ocean,reef
+974	geyser	Geysir	Wasser,Vulkan,Natur,Landschaft,Reise
+975	lakeside	Seeufer	See,Ufer,Wasser,Landschaft,Natur,lake,nature
+976	promontory	Landzunge	Küste,Meer,Klippe,Landschaft,Natur,coast,ocean
+977	sandbar	Sandbank	Strand,Sand,Meer,Wasser,Landschaft,Natur,beach,ocean
+978	seashore	Meeresküste	Strand,Meer,Küste,Küste,Ozean,Welle,Urlaub,Landschaft,Natur,beach,sea,ocean,coast
+979	valley	Tal	Berge,Landschaft,Grün,Wandern,Natur,valley,nature
+980	volcano	Vulkan	Berg,Lava,Landschaft,Natur,volcano,mountain,nature
+981	ballplayer	Baseballspieler	Sportler,Mensch,Person,Sport,Baseball,person,people
+982	groom	Bräutigam	Hochzeit,Brautpaar,Mensch,Person,Fest,wedding,person,people
+983	scuba diver	Taucher	Tauchen,Meer,Unterwasser,Mensch,Person,Sport,diver,ocean,person
+984	rapeseed	Rapsfeld	Raps,Blume,Gelb,Feld,Frühling,Landschaft,Natur,flower,nature
+985	daisy	Gänseblümchen	Blume,Wiese,Pflanze,Frühling,Natur,flower,daisy,nature
+986	yellow lady's slipper	Frauenschuh	Orchidee,Blume,Pflanze,Natur,flower,nature
+987	corn	Mais	Maiskolben,Gemüse,Feld,Ernte,Essen,corn,food
+988	acorn	Eichel	Baum,Eiche,Herbst,Wald,Natur,nature
+989	hip	Hagebutte	Frucht,Strauch,Herbst,Natur,nature
+990	buckeye	Kastanie	Baum,Herbst,Wald,Natur,nature
+991	coral fungus	Korallenpilz	Pilz,Wald,Natur,mushroom,fungus
+992	agaric	Lamellenpilz	Pilz,Wald,Natur,mushroom,fungus
+993	gyromitra	Lorchel	Pilz,Wald,Natur,mushroom,fungus
+994	stinkhorn	Stinkmorchel	Pilz,Wald,Natur,mushroom,fungus
+995	earthstar	Erdstern	Pilz,Wald,Natur,mushroom,fungus
+996	hen-of-the-woods	Klapperschwamm	Pilz,Wald,Natur,mushroom,fungus
+997	bolete	Röhrling	Steinpilz,Pilz,Wald,Natur,mushroom,fungus
+998	ear	Getreideähre	Ähre,Feld,Getreide,Ernte,Natur,nature
+999	toilet tissue	Toilettenpapier	Papier,Bad,Haushalt

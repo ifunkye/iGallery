@@ -1,0 +1,40 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Run unit tests
+        run: dotnet test iGallery.Tests/iGallery.Tests.csproj -c Release
+
+      - name: Install .NET Android workload
+        run: dotnet workload install android
+
+      - name: Build Release APK
+        run: dotnet publish iGallery.Android/iGallery.Android.csproj -c Release -f net9.0-android -p:AndroidPackageFormat=apk -p:SkipReleaseVersionBump=true
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: iGallery-Release-APK
+          path: iGallery.Android/bin/Release/net9.0-android/*-Signed.apk
+          if-no-files-found: error

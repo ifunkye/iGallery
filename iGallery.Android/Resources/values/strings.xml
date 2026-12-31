@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">iGallery</string>
+    <string name="source_both">Lokal &amp; Server</string>
+    <string name="source_local">Nur Lokal</string>
+    <string name="source_remote">Nur Server</string>
+    <string name="view_grid">Großansicht</string>
+    <string name="view_list">Listenansicht</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="sort_title">Sortierung</string>
+    <string name="action_refresh">Aktualisieren</string>
+    <string name="action_backup">Sichern</string>
+    <string name="action_upload_delete">Hochladen &amp; lokal löschen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_share">Teilen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_info">Details</string>
+    <string name="action_favorite">Favorit</string>
+    <string name="action_download">Herunterladen</string>
+    <string name="permission_needed_title">Speicherzugriff erforderlich</string>
+    <string name="permission_needed_message">iGallery benötigt Zugriff auf deine Fotos und Videos, um lokale Verzeichnisse anzuzeigen, zu bearbeiten und auf deinen Server zu sichern.</string>
+    <string name="permission_grant">Zugriff erlauben</string>
+    <string name="empty_folders">Keine Medienverzeichnisse gefunden.</string>
+    <string name="empty_media">Keine Medien in diesem Verzeichnis.</string>
+    <string name="image_editor_title">Bild bearbeiten</string>
+    <string name="video_editor_title">Video bearbeiten</string>
+    <string name="save">Speichern</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="reset">Zurücksetzen</string>
+</resources>

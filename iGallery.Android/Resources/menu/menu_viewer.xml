@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_cast"
+        android:icon="@drawable/ic_cast"
+        android:title="Chromecast"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_slideshow"
+        android:icon="@drawable/ic_slideshow"
+        android:title="Diashow"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_favorite"
+        android:icon="@drawable/ic_star_outline"
+        android:title="@string/action_favorite"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_add_playlist"
+        android:icon="@drawable/ic_playlist"
+        android:title="Zur Wiedergabeliste hinzufügen"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_info"
+        android:icon="@drawable/ic_info"
+        android:title="@string/action_info"
+        app:showAsAction="ifRoom" />
+</menu>
