@@ -32,8 +32,55 @@ jobs:
       - name: Install .NET Android workload
         run: dotnet workload install android
 
-      - name: Build Release APK
+      - name: Configure optional Android keystore from Secrets
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            KS_PATH="$RUNNER_TEMP/igallery-signing.keystore"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS_PATH"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "ks_path=$KS_PATH" >> "$GITHUB_OUTPUT"
+            if [ -z "$KEY_PASS" ]; then
+              KEY_PASS="$KEYSTORE_PASS"
+            fi
+            echo "ks_pass_set=true" >> "$GITHUB_OUTPUT"
+            echo "using_secret_keystore=true"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "using_secret_keystore=false (falling back to default debug keystore)"
+          fi
+
+      - name: Build Release APK (custom keystore)
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          EFFECTIVE_KEY_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+          dotnet publish iGallery.Android/iGallery.Android.csproj \
+            -c Release \
+            -f net9.0-android \
+            -p:AndroidPackageFormat=apk \
+            -p:SkipReleaseVersionBump=true \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="${{ steps.signing.outputs.ks_path }}" \
+            -p:AndroidSigningKeyAlias="$KEY_ALIAS" \
+            -p:AndroidSigningKeyPass="$EFFECTIVE_KEY_PASS" \
+            -p:AndroidSigningStorePass="$KEYSTORE_PASS"
+
+      - name: Build Release APK (default debug keystore)
+        if: steps.signing.outputs.enabled != 'true'
         run: dotnet publish iGallery.Android/iGallery.Android.csproj -c Release -f net9.0-android -p:AndroidPackageFormat=apk -p:SkipReleaseVersionBump=true
+
+      - name: Clean up temporary keystore
+        if: always() && steps.signing.outputs.enabled == 'true'
+        run: rm -f "${{ steps.signing.outputs.ks_path }}"
 
       - name: Rename versioned APK
         id: pkg
