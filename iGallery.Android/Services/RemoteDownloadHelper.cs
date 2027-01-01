@@ -299,7 +299,9 @@ public static class RemoteDownloadHelper
                         }
                     });
 
-                    var tempFile = System.IO.Path.Combine(tempDir, $"{Guid.NewGuid():N}_{item.FileName}");
+                    var safeExt = System.IO.Path.GetExtension(item.FileName);
+                    if (string.IsNullOrWhiteSpace(safeExt) || safeExt.Length > 10) safeExt = ".bin";
+                    var tempFile = System.IO.Path.Combine(tempDir, $"{Guid.NewGuid():N}{safeExt}");
                     try
                     {
                         await using (var fs = File.Create(tempFile))
@@ -366,11 +368,15 @@ public static class RemoteDownloadHelper
 
                 activity.RunOnUiThread(() =>
                 {
-                    if (progressDialog.IsShowing)
-                        progressDialog.Dismiss();
-
-                    if (!activity.IsFinishing)
+                    if (!activity.IsFinishing && !activity.IsDestroyed)
                     {
+                        try
+                        {
+                            if (progressDialog.IsShowing)
+                                progressDialog.Dismiss();
+                        }
+                        catch { }
+
                         var msg = cts.IsCancellationRequested
                             ? $"Abgebrochen: {saved} gespeichert."
                             : failed > 0
@@ -379,9 +385,8 @@ public static class RemoteDownloadHelper
                         Toast.MakeText(activity, msg, ToastLength.Long)?.Show();
                         onCompleted?.Invoke();
                     }
+                    cts.Dispose();
                 });
-
-                cts.Dispose();
             }
         });
     }

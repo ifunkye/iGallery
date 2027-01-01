@@ -21,11 +21,21 @@ public static class AutoBackupScheduler
 
         var intervalMs = Math.Max(15, settings.AutoBackupIntervalMinutes) * 60L * 1000L;
         var networkType = settings.WifiOnlyUpload ? NetworkType.Unmetered : NetworkType.Any;
-        var component = new ComponentName(context, Java.Lang.Class.FromType(typeof(AutoBackupJobService)));
 
+        // Avoid resetting the periodic countdown if an identical job is already scheduled.
+        var existing = scheduler.GetPendingJob(JobId);
+        if (existing is not null &&
+            existing.IntervalMillis == intervalMs &&
+            existing.NetworkType == networkType)
+        {
+            return;
+        }
+
+        var component = new ComponentName(context, Java.Lang.Class.FromType(typeof(AutoBackupJobService)));
         var jobInfo = new JobInfo.Builder(JobId, component)!
             .SetPeriodic(intervalMs)!
             .SetRequiredNetworkType(networkType)!
+            .SetRequiresBatteryNotLow(true)!
             .SetPersisted(true)!
             .Build()!;
 

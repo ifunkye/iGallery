@@ -85,7 +85,10 @@ public sealed class SecureSettingsStore
         settings.PrivateFolders ??= new List<string>();
         settings.FlattenedParentFolders ??= new List<string>();
         settings.VideoPlaylists ??= new List<VideoPlaylist>();
-        settings.FavoriteKeys ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        settings.FavoriteKeys = settings.FavoriteKeys is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(settings.FavoriteKeys, StringComparer.OrdinalIgnoreCase);
+        settings.RecentSearchQueries ??= new List<string>();
 
         var hasPrefsServerKeys = _prefs.Contains(ServerHostKey) || _prefs.Contains(ServerEnabledKey);
         if (hasPrefsServerKeys)
@@ -187,7 +190,19 @@ public sealed class SecureSettingsStore
         // Persist redundant encrypted backup of full ServerConfig + password atomically.
         var backupCopy = copy.Server.Clone();
         backupCopy.Password = plainPassword ?? string.Empty;
-        WriteServerVaultBackup(backupCopy);
+        if (allowClearPassword && string.IsNullOrWhiteSpace(backupCopy.Host) && string.IsNullOrWhiteSpace(backupCopy.Password))
+        {
+            try
+            {
+                if (File.Exists(_serverVaultBackupPath))
+                    File.Delete(_serverVaultBackupPath);
+            }
+            catch { }
+        }
+        else
+        {
+            WriteServerVaultBackup(backupCopy);
+        }
     }
 
     private static void WriteServerKeys(ISharedPreferencesEditor editor, ServerConfig server)
@@ -216,7 +231,7 @@ public sealed class SecureSettingsStore
 
         var key = new byte[32];
         RandomNumberGenerator.Fill(key);
-        var tmp = _vaultKeyPath + ".tmp";
+        var tmp = $"{_vaultKeyPath}.{Guid.NewGuid():N}.tmp";
         File.WriteAllBytes(tmp, key);
         File.Move(tmp, _vaultKeyPath, overwrite: true);
         return key;
@@ -332,7 +347,7 @@ public sealed class SecureSettingsStore
             Buffer.BlockCopy(tag, 0, payload, 12, 16);
             Buffer.BlockCopy(cipherText, 0, payload, 28, cipherText.Length);
 
-            var tmp = _serverVaultBackupPath + ".tmp";
+            var tmp = $"{_serverVaultBackupPath}.{Guid.NewGuid():N}.tmp";
             File.WriteAllBytes(tmp, payload);
             File.Move(tmp, _serverVaultBackupPath, overwrite: true);
         }

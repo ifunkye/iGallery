@@ -9,38 +9,59 @@ namespace iGallery.Android.Services;
 public sealed class AutoBackupJobService : JobService
 {
     private CancellationTokenSource? _cts;
+    private volatile bool _stopped;
 
     public override bool OnStartJob(JobParameters? @params)
     {
+        _stopped = false;
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
 
         _ = Task.Run(async () =>
         {
+            var needsReschedule = false;
             try
             {
                 await ExecuteAutoBackupAsync(token).ConfigureAwait(false);
             }
+            catch (System.OperationCanceledException)
+            {
+                needsReschedule = _stopped;
+            }
+            catch
+            {
+                needsReschedule = true;
+            }
             finally
             {
-                JobFinished(@params, false);
+                if (!_stopped)
+                    JobFinished(@params, needsReschedule);
             }
-        }, token);
+        });
 
         return true;
     }
 
     public override bool OnStopJob(JobParameters? @params)
     {
-        _cts?.Cancel();
+        _stopped = true;
+        try { _cts?.Cancel(); } catch { }
         return true;
+    }
+
+    public override void OnDestroy()
+    {
+        try { _cts?.Cancel(); } catch { }
+        _cts?.Dispose();
+        _cts = null;
+        base.OnDestroy();
     }
 
     private async Task ExecuteAutoBackupAsync(CancellationToken ct)
     {
-        var store = new SecureSettingsStore(this);
-        var settings = store.Load();
+        var state = GalleryAppState.Get(this);
+        var settings = state.GetSettingsSnapshot();
 
         if (!settings.AutoBackupEnabled || !settings.Server.IsConfigured || settings.AutoBackupFolders.Count == 0)
             return;
@@ -51,44 +72,53 @@ public sealed class AutoBackupJobService : JobService
         if (BackgroundBackupManager.Instance.IsRunning)
             return;
 
-        var localRepo = new LocalMediaRepository(this);
-        var catalog = new GalleryCatalogService();
-        var backupService = new BackupSyncService();
-
-        var localItems = await localRepo.QueryAllLocalMediaAsync(ct).ConfigureAwait(false);
+        var localItems = await state.LocalMedia.QueryAllLocalMediaAsync(ct).ConfigureAwait(false);
         await using var client = RemoteStorageClientFactory.Create(settings.Server, () => NetworkHelper.IsWifiConnected(this));
 
         var remoteMap = await client.ListAllMediaByDirectoryAsync(ct).ConfigureAwait(false);
         var remoteFiles = remoteMap.Values.SelectMany(v => v).ToList();
 
-        var folderSet = new HashSet<string>(settings.AutoBackupFolders, StringComparer.OrdinalIgnoreCase);
+        var folderRules = GalleryCatalogService.NormalizeRuleSet(settings.AutoBackupFolders);
         var mergedSettings = settings.Clone();
         mergedSettings.SourceFilter = MediaSourceFilter.LocalAndRemote;
 
-        var folders = catalog.BuildCatalog(localItems, remoteFiles, mergedSettings, applyFolderFilters: false);
-        var pendingItems = folders
-            .Where(f => folderSet.Contains(f.Name))
-            .SelectMany(f => f.Items)
-            .Where(i => i.LocationState == MediaLocationState.LocalOnly)
+        var mergedItems = state.CatalogService.BuildMergedSnapshot(localItems, remoteFiles, mergedSettings);
+        var pendingItems = mergedItems
+            .Where(i => i.LocationState == MediaLocationState.LocalOnly &&
+                        GalleryCatalogService.MatchesPathOrAncestor(
+                            MediaFileHelper.NormalizeHierarchicalPath(i.RelativeDirectoryPath, i.DirectoryName),
+                            folderRules))
             .ToList();
 
         if (pendingItems.Count == 0)
             return;
 
-        // Background auto-backup always keeps local copies safely unless user triggers explicit delete.
-        var summary = await backupService.UploadItemsAsync(
+        var summary = await state.BackupService.UploadItemsAsync(
             client,
             pendingItems,
-            item => Task.FromResult(localRepo.OpenReadStream(item)),
+            item => Task.FromResult(state.LocalMedia.OpenReadStream(item)),
             UploadBehavior.KeepLocal,
             null,
             settings.VerifyUploadBeforeLocalDelete,
             null,
             ct).ConfigureAwait(false);
 
+        var uploadedInfos = pendingItems
+            .Where(i => !string.IsNullOrWhiteSpace(i.RemotePath) && i.HasRemoteCopy)
+            .Select(i => new RemoteFileInfo
+            {
+                DirectoryName = i.DirectoryName,
+                FileName = i.FileName,
+                RemotePath = i.RemotePath!,
+                SizeBytes = i.SizeBytes,
+                LastModifiedUtc = i.DateTakenUtc,
+                MediaType = i.MediaType
+            })
+            .ToList();
+        if (uploadedInfos.Count > 0)
+            state.UpsertRemoteFiles(uploadedInfos);
+
         if (summary.UploadedCount > 0 || summary.FailedCount > 0)
-        {
             BackupForegroundService.PostSummaryNotification(this, summary);
-        }
     }
 }

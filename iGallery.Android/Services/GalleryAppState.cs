@@ -231,49 +231,105 @@ public sealed class GalleryAppState
             return _localItems.Count + _remoteFiles.Count;
     }
 
+    private readonly object _settingsLock = new();
+    private readonly Dictionary<string, List<string>> _viewerSessions = new(StringComparer.Ordinal);
+    private readonly Queue<string> _viewerSessionOrder = new();
+
+    public AppSettings GetSettingsSnapshot()
+    {
+        lock (_settingsLock)
+            return Settings.Clone();
+    }
+
+    public string CreateViewerSession(IReadOnlyList<string> keys)
+    {
+        var token = Guid.NewGuid().ToString("N");
+        lock (_viewerSessions)
+        {
+            _viewerSessions[token] = new List<string>(keys);
+            _viewerSessionOrder.Enqueue(token);
+            while (_viewerSessionOrder.Count > 8)
+            {
+                var old = _viewerSessionOrder.Dequeue();
+                _viewerSessions.Remove(old);
+            }
+        }
+        return token;
+    }
+
+    public List<string>? GetViewerSession(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        lock (_viewerSessions)
+        {
+            return _viewerSessions.TryGetValue(token, out var keys) ? new List<string>(keys) : null;
+        }
+    }
+
+    public void AddRecentSearch(string query)
+    {
+        var clean = query?.Trim();
+        if (string.IsNullOrWhiteSpace(clean)) return;
+        lock (_settingsLock)
+        {
+            Settings.RecentSearchQueries ??= new List<string>();
+            Settings.RecentSearchQueries.RemoveAll(q => q.Equals(clean, StringComparison.OrdinalIgnoreCase));
+            Settings.RecentSearchQueries.Insert(0, clean);
+            if (Settings.RecentSearchQueries.Count > 10)
+                Settings.RecentSearchQueries.RemoveRange(10, Settings.RecentSearchQueries.Count - 10);
+        }
+        SaveSettings();
+    }
+
+    public void ClearRecentSearches()
+    {
+        lock (_settingsLock)
+        {
+            Settings.RecentSearchQueries?.Clear();
+        }
+        SaveSettings();
+    }
+
     public List<MediaItem> GetAllAccessibleMedia(bool includePrivate = false, MediaSourceFilter? sourceFilterOverride = null)
     {
         var merged = GetOrBuildMergedSnapshot();
-        IEnumerable<MediaItem> items = merged;
+        var settings = GetSettingsSnapshot();
+        var excludedSet = GalleryCatalogService.NormalizeRuleSet(settings.ExcludedFolders);
+        var includedSet = GalleryCatalogService.NormalizeRuleSet(settings.IncludedFolders);
+        var privateSet = GalleryCatalogService.NormalizeRuleSet(settings.PrivateFolders);
+        var sourceFilter = sourceFilterOverride ?? settings.SourceFilter;
 
-        if (sourceFilterOverride.HasValue)
-            items = items.Where(i => GalleryCatalogService.MatchesSourceFilter(i, sourceFilterOverride.Value));
-        else
-            items = items.Where(i => GalleryCatalogService.MatchesSourceFilter(i, Settings.SourceFilter));
-
-        if (!Settings.ShowHiddenFolders)
-            items = items.Where(i => !i.DirectoryName.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(MediaFileHelper.IsHiddenFolder));
-
-        if (Settings.FolderFilterMode == FolderFilterMode.ExcludeSelected && Settings.ExcludedFolders.Count > 0)
+        var result = new List<MediaItem>();
+        foreach (var item in merged)
         {
-            var exSet = new HashSet<string>(Settings.ExcludedFolders, StringComparer.OrdinalIgnoreCase);
-            items = items.Where(i => !exSet.Contains(i.DirectoryName) && !exSet.Contains(MediaFileHelper.GetTopLevelFolderName(i.DirectoryName)));
-        }
-        else if (Settings.FolderFilterMode == FolderFilterMode.IncludeOnlySelected && Settings.IncludedFolders.Count > 0)
-        {
-            var inSet = new HashSet<string>(Settings.IncludedFolders, StringComparer.OrdinalIgnoreCase);
-            items = items.Where(i => inSet.Contains(i.DirectoryName) || inSet.Contains(MediaFileHelper.GetTopLevelFolderName(i.DirectoryName)));
-        }
+            if (!settings.ShowVideos && item.IsVideo)
+                continue;
+            if (!GalleryCatalogService.MatchesSourceFilter(item, sourceFilter))
+                continue;
 
-        if (!includePrivate && Settings.PrivateFolders.Count > 0)
-        {
-            var privSet = new HashSet<string>(Settings.PrivateFolders, StringComparer.OrdinalIgnoreCase);
-            items = items.Where(i =>
-            {
-                var dir = i.DirectoryName;
-                if (privSet.Contains(dir)) return false;
-                var top = MediaFileHelper.GetTopLevelFolderName(dir);
-                return !privSet.Contains(top);
-            });
+            var dirPath = MediaFileHelper.NormalizeHierarchicalPath(item.RelativeDirectoryPath, item.DirectoryName);
+            if (!settings.ShowHiddenFolders && dirPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(MediaFileHelper.IsHiddenFolder))
+                continue;
+
+            if (!includePrivate && GalleryCatalogService.MatchesPathOrAncestor(dirPath, privateSet))
+                continue;
+
+            if (!includePrivate && GalleryCatalogService.IsPathFilteredOut(dirPath, settings.FolderFilterMode, excludedSet, includedSet))
+                continue;
+
+            result.Add(item);
         }
 
-        return items.OrderByDescending(i => i.DateTakenUtc).ToList();
+        return result.OrderByDescending(i => i.DateTakenUtc).ToList();
     }
 
     public List<MediaItem> FindMediaByKeys(IEnumerable<string> keys)
     {
         var all = GetAllAccessibleMedia(includePrivate: true, sourceFilterOverride: MediaSourceFilter.LocalAndRemote);
-        var byKey = all.ToDictionary(i => i.Key, StringComparer.OrdinalIgnoreCase);
+        var byKey = new Dictionary<string, MediaItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var it in all)
+            byKey.TryAdd(it.Key, it);
+
         var result = new List<MediaItem>();
         foreach (var k in keys)
         {
@@ -459,17 +515,47 @@ public sealed class GalleryAppState
         SaveSettings();
     }
 
+    public void SyncPlaylistVideos(VideoPlaylist playlist, IEnumerable<MediaItem> selectedVideos)
+    {
+        var nextItems = new List<VideoPlaylistEntry>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var existingByKey = new Dictionary<string, VideoPlaylistEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var existing in playlist.Items)
+            existingByKey.TryAdd(existing.MediaKey, existing);
+
+        foreach (var v in selectedVideos.Where(i => i.IsVideo))
+        {
+            if (!seen.Add(v.Key)) continue;
+            if (existingByKey.TryGetValue(v.Key, out var kept))
+            {
+                nextItems.Add(kept);
+            }
+            else
+            {
+                nextItems.Add(new VideoPlaylistEntry
+                {
+                    MediaKey = v.Key,
+                    FileName = v.FileName,
+                    DirectoryName = v.DirectoryName,
+                    ContentUri = v.ContentUri,
+                    LocalPath = v.LocalPath,
+                    RemotePath = v.RemotePath,
+                    DurationMs = v.DurationMs
+                });
+            }
+        }
+
+        playlist.Items = nextItems;
+        SaveSettings();
+    }
+
     public List<MediaItem> GetAllVideoItems()
     {
-        var temp = Settings.Clone();
+        var temp = GetSettingsSnapshot();
         temp.SourceFilter = MediaSourceFilter.LocalAndRemote;
         temp.ShowVideos = true;
         return CatalogService
-            .BuildCatalog(GetLocalItemsSnapshot(), GetRemoteFilesSnapshot(), temp, applyFolderFilters: false)
-            .SelectMany(f => f.Items)
-            .Where(i => i.IsVideo)
-            .OrderByDescending(i => i.DateTakenUtc)
-            .ToList();
+            .GetItemsUnderPath(GetLocalItemsSnapshot(), GetRemoteFilesSnapshot(), temp, folderPath: null, mediaTypeFilter: MediaType.Video, includePrivate: IsPrivateMode);
     }
 
     public MediaFolder? FindFolder(string folderName) =>

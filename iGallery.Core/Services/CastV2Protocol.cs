@@ -1,7 +1,7 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Net.Security;
 using System.Net.Sockets;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 
@@ -14,7 +14,7 @@ public sealed record CastMessage(
     string PayloadUtf8);
 
 /// <summary>
-/// Minimal standards-compliant encoder/decoder for Google Cast v2 CastMessage protobuf framing.
+/// Standards-compliant encoder/decoder for Google Cast v2 CastMessage protobuf framing.
 /// </summary>
 public static class CastV2Protocol
 {
@@ -27,17 +27,11 @@ public static class CastV2Protocol
     public static byte[] EncodeMessage(CastMessage message)
     {
         using var body = new MemoryStream();
-        // field 1: protocol_version (varint, 0 = CASTV2_1_0)
         WriteVarintField(body, 1, 0);
-        // field 2: source_id (string)
         WriteStringField(body, 2, message.SourceId);
-        // field 3: destination_id (string)
         WriteStringField(body, 3, message.DestinationId);
-        // field 4: namespace (string)
         WriteStringField(body, 4, message.Namespace);
-        // field 5: payload_type (varint, 0 = STRING)
         WriteVarintField(body, 5, 0);
-        // field 6: payload_utf8 (string)
         WriteStringField(body, 6, message.PayloadUtf8);
 
         var bodyBytes = body.ToArray();
@@ -66,20 +60,34 @@ public static class CastV2Protocol
                 case 0: // varint
                     _ = ReadVarint(body, ref pos);
                     break;
+                case 1: // 64-bit fixed
+                    if (body.Length - pos < 8)
+                        throw new InvalidDataException("Invalid CastMessage 64-bit field.");
+                    pos += 8;
+                    break;
                 case 2: // length-delimited
-                    var len = (int)ReadVarint(body, ref pos);
-                    if (len < 0 || pos + len > body.Length)
+                    var rawLen = ReadVarint(body, ref pos);
+                    if (rawLen > (ulong)(body.Length - pos))
                         throw new InvalidDataException("Invalid CastMessage protobuf length.");
+                    var len = (int)rawLen;
                     var slice = body.Slice(pos, len);
                     pos += len;
-                    var str = Encoding.UTF8.GetString(slice);
-                    switch (fieldNumber)
+                    if (fieldNumber is 2 or 3 or 4 or 6)
                     {
-                        case 2: sourceId = str; break;
-                        case 3: destId = str; break;
-                        case 4: ns = str; break;
-                        case 6: payload = str; break;
+                        var str = Encoding.UTF8.GetString(slice);
+                        switch (fieldNumber)
+                        {
+                            case 2: sourceId = str; break;
+                            case 3: destId = str; break;
+                            case 4: ns = str; break;
+                            case 6: payload = str; break;
+                        }
                     }
+                    break;
+                case 5: // 32-bit fixed
+                    if (body.Length - pos < 4)
+                        throw new InvalidDataException("Invalid CastMessage 32-bit field.");
+                    pos += 4;
                     break;
                 default:
                     throw new InvalidDataException($"Unsupported CastMessage wire type: {wireType}");
@@ -91,6 +99,9 @@ public static class CastV2Protocol
 
     public static string BuildConnectPayload() =>
         "{\"type\":\"CONNECT\",\"origin\":{}}";
+
+    public static string BuildClosePayload() =>
+        "{\"type\":\"CLOSE\"}";
 
     public static string BuildPingPayload() =>
         "{\"type\":\"PING\"}";
@@ -106,13 +117,14 @@ public static class CastV2Protocol
         string contentUrl,
         string contentType,
         string title,
-        bool isVideo) =>
+        bool isVideo,
+        double startTimeSec = 0) =>
         JsonSerializer.Serialize(new
         {
             type = "LOAD",
             requestId,
             autoplay = true,
-            currentTime = 0,
+            currentTime = Math.Max(0, startTimeSec),
             media = new
             {
                 contentId = contentUrl,
@@ -120,7 +132,6 @@ public static class CastV2Protocol
                 contentType,
                 metadata = new
                 {
-                    type = 0,
                     metadataType = isVideo ? 0 : 4,
                     title
                 }
@@ -177,25 +188,31 @@ public static class CastV2Protocol
 
 public sealed class CastV2Session : IAsyncDisposable
 {
-    private const string SenderId = "sender-igallery";
     private const string ReceiverId = "receiver-0";
 
     private readonly string _host;
     private readonly int _port;
+    private readonly string _senderId = $"sender-igallery-{Guid.NewGuid():N}"[..24];
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
+
     private TcpClient? _tcp;
     private SslStream? _ssl;
     private CancellationTokenSource? _cts;
     private Task? _readLoop;
     private Task? _heartbeatLoop;
-    private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     private int _requestId;
+    private int _launchRequestId;
+    private int _loadRequestId;
     private string? _transportId;
     private long _mediaSessionId;
+    private long _lastTrafficUtcTicks;
+    private volatile bool _intentionalDispose;
+
     private TaskCompletionSource<string>? _launchTcs;
     private TaskCompletionSource<long>? _mediaSessionTcs;
 
-    public bool IsConnected => _ssl is not null && _tcp?.Connected == true;
+    public bool IsConnected => !_intentionalDispose && _ssl is not null && _tcp?.Connected == true;
     public event Action? Disconnected;
 
     public CastV2Session(string host, int port = 8009)
@@ -206,52 +223,96 @@ public sealed class CastV2Session : IAsyncDisposable
 
     public async Task ConnectAndLaunchAsync(CancellationToken ct = default)
     {
-        _tcp = new TcpClient();
-        using (var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        try
         {
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
-            await _tcp.ConnectAsync(_host, _port, timeoutCts.Token).ConfigureAwait(false);
+            _tcp = new TcpClient();
+            using (var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+                await _tcp.ConnectAsync(_host, _port, timeoutCts.Token).ConfigureAwait(false);
+            }
+
+            _ssl = new SslStream(
+                _tcp.GetStream(),
+                leaveInnerStreamOpen: false,
+                userCertificateValidationCallback: (_, _, _, _) => true);
+
+            using (var tlsTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                tlsTimeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+                await _ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+                {
+                    TargetHost = _host
+                }, tlsTimeoutCts.Token).ConfigureAwait(false);
+            }
+
+            Interlocked.Exchange(ref _lastTrafficUtcTicks, DateTime.UtcNow.Ticks);
+            _cts = new CancellationTokenSource();
+            _readLoop = Task.Run(() => ReadLoopAsync(_cts.Token));
+            _heartbeatLoop = Task.Run(() => HeartbeatLoopAsync(_cts.Token));
+
+            await SendAsync(ReceiverId, CastV2Protocol.NsConnection, CastV2Protocol.BuildConnectPayload(), ct).ConfigureAwait(false);
+
+            var launchTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _launchTcs, launchTcs);
+            var reqId = NextRequestId();
+            Volatile.Write(ref _launchRequestId, reqId);
+
+            await SendAsync(ReceiverId, CastV2Protocol.NsReceiver, CastV2Protocol.BuildLaunchPayload(reqId), ct).ConfigureAwait(false);
+
+            using (var launchTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                launchTimeout.CancelAfter(TimeSpan.FromSeconds(15));
+                var transport = await launchTcs.Task.WaitAsync(launchTimeout.Token).ConfigureAwait(false);
+                Volatile.Write(ref _transportId, transport);
+            }
+
+            await SendAsync(Volatile.Read(ref _transportId)!, CastV2Protocol.NsConnection, CastV2Protocol.BuildConnectPayload(), ct).ConfigureAwait(false);
         }
-
-        _ssl = new SslStream(
-            _tcp.GetStream(),
-            leaveInnerStreamOpen: false,
-            userCertificateValidationCallback: (_, _, _, _) => true);
-
-        await _ssl.AuthenticateAsClientAsync(_host).ConfigureAwait(false);
-
-        _cts = new CancellationTokenSource();
-        _readLoop = Task.Run(() => ReadLoopAsync(_cts.Token));
-        _heartbeatLoop = Task.Run(() => HeartbeatLoopAsync(_cts.Token));
-
-        await SendAsync(ReceiverId, CastV2Protocol.NsConnection, CastV2Protocol.BuildConnectPayload(), ct).ConfigureAwait(false);
-
-        _launchTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await SendAsync(ReceiverId, CastV2Protocol.NsReceiver, CastV2Protocol.BuildLaunchPayload(NextRequestId()), ct).ConfigureAwait(false);
-
-        using (var launchTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        catch
         {
-            launchTimeout.CancelAfter(TimeSpan.FromSeconds(15));
-            _transportId = await _launchTcs.Task.WaitAsync(launchTimeout.Token).ConfigureAwait(false);
+            await DisposeAsync().ConfigureAwait(false);
+            throw;
         }
-
-        await SendAsync(_transportId, CastV2Protocol.NsConnection, CastV2Protocol.BuildConnectPayload(), ct).ConfigureAwait(false);
     }
 
-    public async Task LoadMediaAsync(string url, string contentType, string title, bool isVideo, CancellationToken ct = default)
+    public Task LoadMediaAsync(string url, string contentType, string title, bool isVideo, CancellationToken ct = default) =>
+        LoadMediaAsync(url, contentType, title, isVideo, 0, ct);
+
+    public async Task LoadMediaAsync(
+        string url,
+        string contentType,
+        string title,
+        bool isVideo,
+        double startTimeSec,
+        CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(_transportId))
+        var transportId = Volatile.Read(ref _transportId);
+        if (string.IsNullOrWhiteSpace(transportId))
             throw new InvalidOperationException("Cast-Empfänger ist nicht gestartet.");
 
-        _mediaSessionTcs = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var payload = CastV2Protocol.BuildLoadPayload(NextRequestId(), url, contentType, title, isVideo);
-        await SendAsync(_transportId, CastV2Protocol.NsMedia, payload, ct).ConfigureAwait(false);
+        var mediaTcs = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _mediaSessionTcs, mediaTcs);
+        var reqId = NextRequestId();
+        Volatile.Write(ref _loadRequestId, reqId);
+
+        var payload = CastV2Protocol.BuildLoadPayload(reqId, url, contentType, title, isVideo, startTimeSec);
+        await SendAsync(transportId, CastV2Protocol.NsMedia, payload, ct).ConfigureAwait(false);
 
         try
         {
             using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             waitCts.CancelAfter(TimeSpan.FromSeconds(8));
-            _mediaSessionId = await _mediaSessionTcs.Task.WaitAsync(waitCts.Token).ConfigureAwait(false);
+            var msId = await mediaTcs.Task.WaitAsync(waitCts.Token).ConfigureAwait(false);
+            Interlocked.Exchange(ref _mediaSessionId, msId);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
         }
         catch
         {
@@ -270,33 +331,43 @@ public sealed class CastV2Session : IAsyncDisposable
 
     public async Task SeekAsync(double currentTimeSec, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(_transportId) || _mediaSessionId <= 0) return;
+        var transportId = Volatile.Read(ref _transportId);
+        var sessionId = Interlocked.Read(ref _mediaSessionId);
+        if (string.IsNullOrWhiteSpace(transportId) || sessionId <= 0) return;
+
         await SendAsync(
-            _transportId,
+            transportId,
             CastV2Protocol.NsMedia,
-            CastV2Protocol.BuildSeekPayload(NextRequestId(), _mediaSessionId, Math.Max(0, currentTimeSec)),
+            CastV2Protocol.BuildSeekPayload(NextRequestId(), sessionId, Math.Max(0, currentTimeSec)),
             ct).ConfigureAwait(false);
     }
 
     private async Task SendMediaControlAsync(string type, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(_transportId) || _mediaSessionId <= 0) return;
+        var transportId = Volatile.Read(ref _transportId);
+        var sessionId = Interlocked.Read(ref _mediaSessionId);
+        if (string.IsNullOrWhiteSpace(transportId) || sessionId <= 0) return;
+
         await SendAsync(
-            _transportId,
+            transportId,
             CastV2Protocol.NsMedia,
-            CastV2Protocol.BuildSimpleMediaPayload(type, NextRequestId(), _mediaSessionId),
+            CastV2Protocol.BuildSimpleMediaPayload(type, NextRequestId(), sessionId),
             ct).ConfigureAwait(false);
     }
 
     private async Task SendAsync(string destinationId, string ns, string payloadUtf8, CancellationToken ct)
     {
-        if (_ssl is null) throw new InvalidOperationException("Cast-Verbindung nicht aktiv.");
-        var frame = CastV2Protocol.EncodeMessage(new CastMessage(SenderId, destinationId, ns, payloadUtf8));
+        var ssl = _ssl;
+        if (ssl is null) throw new InvalidOperationException("Cast-Verbindung nicht aktiv.");
+
+        var frame = CastV2Protocol.EncodeMessage(new CastMessage(_senderId, destinationId, ns, payloadUtf8));
         await _writeLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            await _ssl.WriteAsync(frame, ct).ConfigureAwait(false);
-            await _ssl.FlushAsync(ct).ConfigureAwait(false);
+            ssl = _ssl;
+            if (ssl is null) throw new InvalidOperationException("Cast-Verbindung nicht aktiv.");
+            await ssl.WriteAsync(frame, ct).ConfigureAwait(false);
+            await ssl.FlushAsync(ct).ConfigureAwait(false);
         }
         finally
         {
@@ -316,10 +387,18 @@ public sealed class CastV2Session : IAsyncDisposable
                 if (bodyLen <= 0 || bodyLen > 1024 * 1024)
                     break;
 
-                var bodyBuf = new byte[bodyLen];
-                await ReadExactAsync(_ssl, bodyBuf, ct).ConfigureAwait(false);
-                var msg = CastV2Protocol.DecodeMessageBody(bodyBuf);
-                HandleIncomingMessage(msg);
+                var bodyBuf = ArrayPool<byte>.Shared.Rent(bodyLen);
+                try
+                {
+                    await ReadExactAsync(_ssl, bodyBuf.AsMemory(0, bodyLen), ct).ConfigureAwait(false);
+                    Interlocked.Exchange(ref _lastTrafficUtcTicks, DateTime.UtcNow.Ticks);
+                    var msg = CastV2Protocol.DecodeMessageBody(bodyBuf.AsSpan(0, bodyLen));
+                    HandleIncomingMessage(msg);
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(bodyBuf);
+                }
             }
         }
         catch
@@ -328,7 +407,10 @@ public sealed class CastV2Session : IAsyncDisposable
         }
         finally
         {
-            Disconnected?.Invoke();
+            Volatile.Read(ref _launchTcs)?.TrySetCanceled();
+            Volatile.Read(ref _mediaSessionTcs)?.TrySetCanceled();
+            if (!_intentionalDispose)
+                Disconnected?.Invoke();
         }
     }
 
@@ -337,9 +419,20 @@ public sealed class CastV2Session : IAsyncDisposable
         if (string.IsNullOrWhiteSpace(msg.PayloadUtf8))
             return;
 
-        if (msg.Namespace == CastV2Protocol.NsHeartbeat && msg.PayloadUtf8.Contains("\"PING\"", StringComparison.Ordinal))
+        if (msg.Namespace == CastV2Protocol.NsHeartbeat)
         {
-            _ = SendAsync(msg.SourceId, CastV2Protocol.NsHeartbeat, CastV2Protocol.BuildPongPayload(), CancellationToken.None);
+            if (msg.PayloadUtf8.Contains("\"PING\"", StringComparison.Ordinal))
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        if (IsConnected)
+                            await SendAsync(msg.SourceId, CastV2Protocol.NsHeartbeat, CastV2Protocol.BuildPongPayload(), CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch { }
+                });
+            }
             return;
         }
 
@@ -348,37 +441,55 @@ public sealed class CastV2Session : IAsyncDisposable
             using var doc = JsonDocument.Parse(msg.PayloadUtf8);
             var root = doc.RootElement;
             var type = root.TryGetProperty("type", out var tProp) ? tProp.GetString() : null;
+            var hasReqId = root.TryGetProperty("requestId", out var rProp) && rProp.TryGetInt32(out var reqId);
+            if (!hasReqId) reqId = 0;
 
-            if (msg.Namespace == CastV2Protocol.NsReceiver && type == "RECEIVER_STATUS")
+            if (msg.Namespace == CastV2Protocol.NsReceiver)
             {
-                if (root.TryGetProperty("status", out var status) &&
-                    status.TryGetProperty("applications", out var apps) &&
-                    apps.ValueKind == JsonValueKind.Array)
+                if (type == "LAUNCH_ERROR" && (reqId == 0 || reqId == Volatile.Read(ref _launchRequestId)))
                 {
-                    foreach (var app in apps.EnumerateArray())
+                    var reason = root.TryGetProperty("reason", out var reasonProp) ? reasonProp.GetString() : "Unbekannt";
+                    Volatile.Read(ref _launchTcs)?.TrySetException(new InvalidOperationException($"Cast-Launch fehlgeschlagen: {reason}"));
+                }
+                else if (type == "RECEIVER_STATUS")
+                {
+                    if (root.TryGetProperty("status", out var status) &&
+                        status.TryGetProperty("applications", out var apps) &&
+                        apps.ValueKind == JsonValueKind.Array)
                     {
-                        var appId = app.TryGetProperty("appId", out var idProp) ? idProp.GetString() : null;
-                        var transport = app.TryGetProperty("transportId", out var trProp) ? trProp.GetString() : null;
-                        if (appId == CastV2Protocol.DefaultMediaReceiverAppId && !string.IsNullOrWhiteSpace(transport))
+                        foreach (var app in apps.EnumerateArray())
                         {
-                            _transportId = transport;
-                            _launchTcs?.TrySetResult(transport);
-                            break;
+                            var appId = app.TryGetProperty("appId", out var idProp) ? idProp.GetString() : null;
+                            var transport = app.TryGetProperty("transportId", out var trProp) ? trProp.GetString() : null;
+                            if (appId == CastV2Protocol.DefaultMediaReceiverAppId && !string.IsNullOrWhiteSpace(transport))
+                            {
+                                Volatile.Write(ref _transportId, transport);
+                                Volatile.Read(ref _launchTcs)?.TrySetResult(transport);
+                                break;
+                            }
                         }
                     }
                 }
             }
-            else if (msg.Namespace == CastV2Protocol.NsMedia && type == "MEDIA_STATUS")
+            else if (msg.Namespace == CastV2Protocol.NsMedia)
             {
-                if (root.TryGetProperty("status", out var statuses) &&
-                    statuses.ValueKind == JsonValueKind.Array &&
-                    statuses.GetArrayLength() > 0)
+                if (type is "LOAD_FAILED" or "INVALID_REQUEST" && (reqId == 0 || reqId == Volatile.Read(ref _loadRequestId)))
                 {
-                    var first = statuses[0];
-                    if (first.TryGetProperty("mediaSessionId", out var msProp) && msProp.TryGetInt64(out var msId))
+                    Volatile.Read(ref _mediaSessionTcs)?.TrySetException(new InvalidOperationException($"Cast konnte Medium nicht laden ({type})."));
+                }
+                else if (type == "MEDIA_STATUS")
+                {
+                    if (root.TryGetProperty("status", out var statuses) &&
+                        statuses.ValueKind == JsonValueKind.Array &&
+                        statuses.GetArrayLength() > 0)
                     {
-                        _mediaSessionId = msId;
-                        _mediaSessionTcs?.TrySetResult(msId);
+                        var first = statuses[0];
+                        if (first.TryGetProperty("mediaSessionId", out var msProp) && msProp.TryGetInt64(out var msId))
+                        {
+                            Interlocked.Exchange(ref _mediaSessionId, msId);
+                            if (reqId == 0 || reqId == Volatile.Read(ref _loadRequestId))
+                                Volatile.Read(ref _mediaSessionTcs)?.TrySetResult(msId);
+                        }
                     }
                 }
             }
@@ -397,6 +508,14 @@ public sealed class CastV2Session : IAsyncDisposable
             {
                 await Task.Delay(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);
                 if (!IsConnected) break;
+
+                var lastTicks = Interlocked.Read(ref _lastTrafficUtcTicks);
+                if (DateTime.UtcNow - new DateTime(lastTicks, DateTimeKind.Utc) > TimeSpan.FromSeconds(22))
+                {
+                    try { _cts?.Cancel(); } catch { }
+                    break;
+                }
+
                 await SendAsync(ReceiverId, CastV2Protocol.NsHeartbeat, CastV2Protocol.BuildPingPayload(), ct).ConfigureAwait(false);
             }
         }
@@ -406,12 +525,12 @@ public sealed class CastV2Session : IAsyncDisposable
         }
     }
 
-    private static async Task ReadExactAsync(Stream stream, byte[] buffer, CancellationToken ct)
+    private static async Task ReadExactAsync(Stream stream, Memory<byte> buffer, CancellationToken ct)
     {
         var offset = 0;
         while (offset < buffer.Length)
         {
-            var read = await stream.ReadAsync(buffer.AsMemory(offset, buffer.Length - offset), ct).ConfigureAwait(false);
+            var read = await stream.ReadAsync(buffer[offset..], ct).ConfigureAwait(false);
             if (read <= 0)
                 throw new EndOfStreamException();
             offset += read;
@@ -422,11 +541,26 @@ public sealed class CastV2Session : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_intentionalDispose) return;
+        _intentionalDispose = true;
+
+        var transport = Volatile.Read(ref _transportId);
+        if (_ssl is not null && !string.IsNullOrWhiteSpace(transport))
+        {
+            try
+            {
+                using var closeCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+                await SendAsync(transport, CastV2Protocol.NsConnection, CastV2Protocol.BuildClosePayload(), closeCts.Token).ConfigureAwait(false);
+            }
+            catch { }
+        }
+
         try { _cts?.Cancel(); } catch { }
         try { _ssl?.Dispose(); } catch { }
         try { _tcp?.Dispose(); } catch { }
         _ssl = null;
         _tcp = null;
+
         if (_readLoop is not null)
         {
             try { await _readLoop.ConfigureAwait(false); } catch { }
@@ -436,6 +570,5 @@ public sealed class CastV2Session : IAsyncDisposable
             try { await _heartbeatLoop.ConfigureAwait(false); } catch { }
         }
         _cts?.Dispose();
-        _writeLock.Dispose();
     }
 }

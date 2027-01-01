@@ -113,6 +113,7 @@ public sealed class FolderMediaActivity : AppCompatActivity
                 var intent = new Intent(this, typeof(FolderMediaActivity));
                 intent.PutExtra(ExtraFolderPath, sub.FullPath);
                 intent.PutExtra(ExtraFolderName, sub.Name);
+                intent.PutExtra(ExtraFavoritesOnly, _favoritesOnly);
                 StartActivity(intent);
             },
             FolderMoreClicked = ShowSubfolderMenu
@@ -325,7 +326,7 @@ public sealed class FolderMediaActivity : AppCompatActivity
         {
             if (IsFinishing || IsDestroyed) return;
             UpdateUploadBanner();
-            _adapter.NotifyDataSetChanged();
+            _adapter.NotifySyncStateChanged();
         });
     }
 
@@ -416,6 +417,9 @@ public sealed class FolderMediaActivity : AppCompatActivity
                     intent.PutExtra(MediaViewerActivity.ExtraFolderName, _folderName);
                     intent.PutExtra(MediaViewerActivity.ExtraStartIndex, 0);
                     intent.PutExtra(MediaViewerActivity.ExtraSourceFilter, (int)_localSourceFilter);
+                    intent.PutExtra(MediaViewerActivity.ExtraFavoritesOnly, _favoritesOnly);
+                    if (_mediaTypeFilter.HasValue)
+                        intent.PutExtra(MediaViewerActivity.ExtraMediaTypeFilter, (int)_mediaTypeFilter.Value);
                     intent.PutExtra(MediaViewerActivity.ExtraOpenSlideshowConfig, true);
                     intent.PutExtra(MediaViewerActivity.ExtraRecursive, _displayedItems.Count == 0);
                     StartActivity(intent);

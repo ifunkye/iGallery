@@ -22,6 +22,7 @@ public sealed class BackgroundBackupManager
     private readonly HashSet<string> _activeFolders = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _activeItemKeys = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _activeCts;
+    private bool _serviceLoopActive;
 
     public bool IsRunning { get; private set; }
     public int ActiveSetVersion { get; private set; }
@@ -58,12 +59,19 @@ public sealed class BackgroundBackupManager
 
     public void EnqueueUpload(Context context, IReadOnlyList<MediaItem> items, UploadBehavior behavior, string? folderName = null)
     {
-        var candidates = items.Where(i => i.HasLocalCopy).Select(i => i.Clone()).ToList();
-        if (candidates.Count == 0)
-            return;
-
+        List<MediaItem> candidates;
         lock (_stateLock)
         {
+            // Deduplicate against already queued/active items so double-enqueue never inflates TotalItems.
+            candidates = items
+                .Where(i => i.HasLocalCopy && !_activeItemKeys.Contains(i.Key))
+                .GroupBy(i => i.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First().Clone())
+                .ToList();
+
+            if (candidates.Count == 0)
+                return;
+
             foreach (var item in candidates)
             {
                 _activeFolders.Add(item.DirectoryName);
@@ -77,42 +85,82 @@ public sealed class BackgroundBackupManager
             ActiveSetVersion++;
             if (string.IsNullOrWhiteSpace(StatusText))
                 StatusText = $"Starte Hintergrund-Sicherung ({TotalItems})…";
-        }
 
-        _queue.Enqueue(new BackgroundUploadJob
-        {
-            Items = candidates,
-            Behavior = behavior,
-            FolderName = folderName
-        });
+            _queue.Enqueue(new BackgroundUploadJob
+            {
+                Items = candidates,
+                Behavior = behavior,
+                FolderName = folderName
+            });
+        }
 
         NotifyStateChanged();
 
-        var intent = new Intent(context.ApplicationContext!, typeof(BackupForegroundService));
+        var appCtx = context.ApplicationContext!;
+        var intent = new Intent(appCtx, typeof(BackupForegroundService));
         if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
-            ContextCompat.StartForegroundService(context.ApplicationContext!, intent);
+            ContextCompat.StartForegroundService(appCtx, intent);
         else
-            context.ApplicationContext!.StartService(intent);
+            appCtx.StartService(intent);
     }
 
     public bool TryDequeue(out BackgroundUploadJob? job) => _queue.TryDequeue(out job);
 
-    public CancellationToken BeginRun()
+    public bool TryBeginServiceLoop(out CancellationToken ct)
     {
         lock (_stateLock)
         {
+            if (_serviceLoopActive)
+            {
+                ct = CancellationToken.None;
+                return false;
+            }
             _activeCts?.Dispose();
             _activeCts = new CancellationTokenSource();
+            _serviceLoopActive = true;
             IsRunning = true;
-            return _activeCts.Token;
+            ct = _activeCts.Token;
+            return true;
         }
+    }
+
+    /// <summary>
+    /// Atomically finishes the service loop only if no new jobs raced into the queue.
+    /// Returns true if the run completed and the service should stop.
+    /// </summary>
+    public bool TryFinishServiceLoopIfEmpty(BackupSummary summary)
+    {
+        lock (_stateLock)
+        {
+            if (!_queue.IsEmpty && _activeCts is { IsCancellationRequested: false })
+                return false;
+
+            _serviceLoopActive = false;
+            IsRunning = false;
+            CurrentFolderName = string.Empty;
+            CurrentFileName = string.Empty;
+            CurrentIndex = 0;
+            TotalItems = 0;
+            CurrentPercent = 0;
+            StatusText = string.Empty;
+            _activeFolders.Clear();
+            _activeItemKeys.Clear();
+            ActiveSetVersion++;
+            LastSummary = summary;
+            if (summary.PendingLocalDeleteItems.Count > 0)
+                PendingDeleteItems.AddRange(summary.PendingLocalDeleteItems);
+        }
+
+        NotifyStateChanged();
+        Completed?.Invoke(summary);
+        return true;
     }
 
     public void CancelAll()
     {
-        while (_queue.TryDequeue(out _)) { }
         lock (_stateLock)
         {
+            while (_queue.TryDequeue(out _)) { }
             _activeCts?.Cancel();
             StatusText = "Sicherung wird abgebrochen…";
         }
@@ -158,7 +206,8 @@ public sealed class BackgroundBackupManager
         bool changed = false;
         lock (_stateLock)
         {
-            if (!_activeItemKeys.Any(k => k.StartsWith(folderName.ToLowerInvariant() + "/")))
+            var prefix = folderName.ToLowerInvariant() + "/";
+            if (!_activeItemKeys.Any(k => k.StartsWith(prefix, StringComparison.Ordinal)))
             {
                 changed = _activeFolders.Remove(folderName);
                 if (changed)
@@ -177,29 +226,6 @@ public sealed class BackgroundBackupManager
             PendingDeleteItems.Clear();
             return copy;
         }
-    }
-
-    public void CompleteRun(BackupSummary summary)
-    {
-        lock (_stateLock)
-        {
-            IsRunning = false;
-            CurrentFolderName = string.Empty;
-            CurrentFileName = string.Empty;
-            CurrentIndex = 0;
-            TotalItems = 0;
-            CurrentPercent = 0;
-            StatusText = string.Empty;
-            _activeFolders.Clear();
-            _activeItemKeys.Clear();
-            ActiveSetVersion++;
-            LastSummary = summary;
-            if (summary.PendingLocalDeleteItems.Count > 0)
-                PendingDeleteItems.AddRange(summary.PendingLocalDeleteItems);
-        }
-
-        NotifyStateChanged();
-        Completed?.Invoke(summary);
     }
 
     private void NotifyStateChanged()

@@ -195,4 +195,49 @@ public class ServerConfigAndMediaHelperTests
         };
         Assert.Empty(noFallback.GetConnectionEndpoints(isWifiConnected: false));
     }
+
+    [Fact]
+    public void ServerConfig_IsConfigured_SupportsFallbackOnlyAndDeduplicatesEndpoints()
+    {
+        var fallbackOnly = new ServerConfig
+        {
+            Enabled = true,
+            Protocol = ServerProtocol.Sftp,
+            Host = "",
+            Port = 0,
+            FallbackHost = "wan.example.com",
+            FallbackPort = 2222,
+            Username = "user"
+        };
+        Assert.True(fallbackOnly.IsConfigured);
+
+        var dup = new ServerConfig
+        {
+            Enabled = true,
+            Host = "nas.local",
+            Port = 22,
+            FallbackHost = "NAS.LOCAL",
+            FallbackPort = 22,
+            Username = "user",
+            PreferPrimaryHostOnWifiOnly = false
+        };
+        Assert.Single(dup.GetConnectionEndpoints(isWifiConnected: true));
+    }
+
+    [Fact]
+    public void MediaFileHelper_SanitizesPathTraversalSegments()
+    {
+        Assert.Equal("/iGallery/etc/passwd", MediaFileHelper.CombineRemotePath("/iGallery", "..", "etc", "passwd"));
+        Assert.Equal("/backup/photos", MediaFileHelper.NormalizeRemoteBasePath("//backup//../photos/"));
+        Assert.Equal("Pictures/Sub/", MediaFileHelper.CombineLocalRelativePath("Pictures/../", "../../Sub"));
+    }
+
+    [Fact]
+    public void AppSettings_FavoriteKeys_RemainsCaseInsensitiveAfterJsonRoundTrip()
+    {
+        const string json = """{ "FavoriteKeys": ["Camera/IMG_1.jpg"] }""";
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json);
+        Assert.NotNull(loaded);
+        Assert.Contains("camera/img_1.JPG", loaded!.FavoriteKeys);
+    }
 }

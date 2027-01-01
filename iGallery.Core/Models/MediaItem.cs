@@ -26,7 +26,9 @@ public sealed class MediaItem
     public bool HasLocalCopy => LocationState is MediaLocationState.LocalOnly or MediaLocationState.BothLocalAndRemote;
     public bool HasRemoteCopy => LocationState is MediaLocationState.RemoteOnly or MediaLocationState.BothLocalAndRemote;
 
-    public string Key => MediaFileHelper.BuildMediaKey(DirectoryName, FileName);
+    public string Key => MediaFileHelper.BuildMediaKey(
+        MediaFileHelper.NormalizeHierarchicalPath(RelativeDirectoryPath, DirectoryName),
+        FileName);
     public string FormattedSize => MediaFileHelper.FormatBytes(SizeBytes);
     public string FormattedDuration => MediaFileHelper.FormatDuration(DurationMs);
 

@@ -319,6 +319,15 @@ public sealed class LocalAiAnalyzerService
         }
     }
 
+    public void TrimMemory()
+    {
+        lock (_sessionLock)
+        {
+            try { _session?.Dispose(); } catch { }
+            _session = null;
+        }
+    }
+
     private InferenceSession EnsureSession()
     {
         lock (_sessionLock)
@@ -328,7 +337,7 @@ public sealed class LocalAiAnalyzerService
 
             EnsureModelFileExtracted();
 
-            var opts = new SessionOptions
+            using var opts = new SessionOptions
             {
                 IntraOpNumThreads = 2,
                 InterOpNumThreads = 1,

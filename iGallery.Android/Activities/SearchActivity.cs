@@ -174,8 +174,22 @@ public sealed class SearchActivity : AppCompatActivity
         });
     }
 
+    private long _lastItemSearchTickMs;
+    private int _loadVersion;
+
+    public override void OnTrimMemory(TrimMemory level)
+    {
+        base.OnTrimMemory(level);
+        if (level >= TrimMemory.RunningLow)
+        {
+            _state?.Thumbnails.TrimMemoryCaches();
+            _state?.AiAnalyzer.TrimMemory();
+        }
+    }
+
     private async Task LoadSearchDataAsync()
     {
+        var version = Interlocked.Increment(ref _loadVersion);
         try
         {
             await _state.AiAnalyzer.WaitForIndexLoadedAsync().ConfigureAwait(false);
@@ -188,7 +202,7 @@ public sealed class SearchActivity : AppCompatActivity
 
             RunOnUiThread(() =>
             {
-                if (IsFinishing || IsDestroyed) return;
+                if (IsFinishing || IsDestroyed || version != Volatile.Read(ref _loadVersion)) return;
                 _searchableMedia = media;
                 UpdateAiStatusUi(_state.AiAnalyzer.LastProgress);
                 BindTopTagChips(topTags);
@@ -218,8 +232,9 @@ public sealed class SearchActivity : AppCompatActivity
     {
         if (string.IsNullOrWhiteSpace(_editQuery.Text)) return;
         var now = System.Environment.TickCount64;
-        if (now - Interlocked.Read(ref _lastAiUiTickMs) < 250)
+        if (now - Interlocked.Read(ref _lastItemSearchTickMs) < 350)
             return;
+        Interlocked.Exchange(ref _lastItemSearchTickMs, now);
         RunOnUiThread(() =>
         {
             if (!IsFinishing && !IsDestroyed)
@@ -376,9 +391,10 @@ public sealed class SearchActivity : AppCompatActivity
         if (_results.Count == 0 || position < 0 || position >= _results.Count)
             return;
 
-        var keys = _results.Select(r => r.Item.Key).ToArray();
+        var keys = _results.Select(r => r.Item.Key).ToList();
+        var token = _state.CreateViewerSession(keys);
         var intent = new Intent(this, typeof(MediaViewerActivity));
-        intent.PutExtra(MediaViewerActivity.ExtraMediaKeys, keys);
+        intent.PutExtra(MediaViewerActivity.ExtraViewerSessionToken, token);
         intent.PutExtra(MediaViewerActivity.ExtraStartIndex, position);
         StartActivity(intent);
     }
@@ -419,7 +435,9 @@ public sealed class SearchActivity : AppCompatActivity
         public override int ItemCount => _items.Count;
 
         public override long GetItemId(int position) =>
-            StringComparer.OrdinalIgnoreCase.GetHashCode(_items[position].Item.Key);
+            position >= 0 && position < _items.Count
+                ? Adapters.AdapterHelpers.ComputeStableId64(_items[position].Item.Key)
+                : position;
 
         public override RecyclerView.ViewHolder OnCreateViewHolder(ViewGroup parent, int viewType)
         {

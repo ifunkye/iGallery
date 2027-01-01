@@ -25,9 +25,11 @@ public sealed class CastManager
     private readonly LocalCastMediaServer _mediaServer;
     private readonly List<CastDeviceInfo> _discoveredDevices = new();
     private readonly object _devicesLock = new();
+    private readonly SemaphoreSlim _sessionLock = new(1, 1);
 
     private NsdManager? _nsdManager;
     private DiscoveryListener? _discoveryListener;
+    private global::Android.Net.Wifi.WifiManager.MulticastLock? _multicastLock;
     private CastV2Session? _activeSession;
     private CastDeviceInfo? _connectedDevice;
     private bool _isPlaying = true;
@@ -43,34 +45,44 @@ public sealed class CastManager
         _mediaServer = new LocalCastMediaServer(_context);
     }
 
-    public async Task ConnectAndCastAsync(CastDeviceInfo device, MediaItem? initialItem)
+    public async Task ConnectAndCastAsync(CastDeviceInfo device, MediaItem? initialItem, double startTimeSec = 0)
     {
-        await DisconnectAsync().ConfigureAwait(false);
-
-        var session = new CastV2Session(device.Host, device.Port);
-        session.Disconnected += () =>
+        await _sessionLock.WaitAsync().ConfigureAwait(false);
+        try
         {
-            if (ReferenceEquals(_activeSession, session))
-            {
-                _activeSession = null;
-                _connectedDevice = null;
-                StateChanged?.Invoke();
-            }
-        };
+            await DisconnectInternalAsync().ConfigureAwait(false);
 
-        await session.ConnectAndLaunchAsync().ConfigureAwait(false);
-        _activeSession = session;
-        _connectedDevice = device;
-        _isPlaying = true;
-        StateChanged?.Invoke();
+            var session = new CastV2Session(device.Host, device.Port);
+            session.Disconnected += () =>
+            {
+                if (ReferenceEquals(_activeSession, session))
+                {
+                    _activeSession = null;
+                    _connectedDevice = null;
+                    _mediaServer.Stop();
+                    StateChanged?.Invoke();
+                }
+            };
+
+            await session.ConnectAndLaunchAsync().ConfigureAwait(false);
+            _activeSession = session;
+            _connectedDevice = device;
+            _isPlaying = true;
+            StateChanged?.Invoke();
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
 
         if (initialItem is not null)
-            await CastMediaAsync(initialItem).ConfigureAwait(false);
+            await CastMediaAsync(initialItem, startTimeSec).ConfigureAwait(false);
     }
 
-    public async Task CastMediaAsync(MediaItem item)
+    public async Task CastMediaAsync(MediaItem item, double startTimeSec = 0)
     {
-        if (_activeSession is null || !_activeSession.IsConnected)
+        var session = _activeSession;
+        if (session is null || !session.IsConnected)
             return;
 
         string? filePath = item.LocalPath;
@@ -79,32 +91,48 @@ public sealed class CastManager
         if (!item.HasLocalCopy && item.HasRemoteCopy)
         {
             filePath = await _state.Thumbnails.GetOrDownloadRemoteFullFileAsync(item).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                throw new IOException("Remote-Medium konnte für Chromecast nicht geladen werden.");
             contentUri = null;
         }
 
         var url = _mediaServer.RegisterMedia(filePath, contentUri, item.MimeType);
-        await _activeSession.LoadMediaAsync(url, item.MimeType, item.FileName, item.IsVideo).ConfigureAwait(false);
+        await session.LoadMediaAsync(url, item.MimeType, item.FileName, item.IsVideo, startTimeSec).ConfigureAwait(false);
         _isPlaying = true;
     }
 
     public async Task TogglePlayPauseAsync()
     {
-        if (_activeSession is null || !_activeSession.IsConnected)
+        var session = _activeSession;
+        if (session is null || !session.IsConnected)
             return;
 
         if (_isPlaying)
         {
-            await _activeSession.PauseAsync().ConfigureAwait(false);
+            await session.PauseAsync().ConfigureAwait(false);
             _isPlaying = false;
         }
         else
         {
-            await _activeSession.PlayAsync().ConfigureAwait(false);
+            await session.PlayAsync().ConfigureAwait(false);
             _isPlaying = true;
         }
     }
 
     public async Task DisconnectAsync()
+    {
+        await _sessionLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await DisconnectInternalAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
+    private async Task DisconnectInternalAsync()
     {
         var session = _activeSession;
         _activeSession = null;
@@ -115,6 +143,7 @@ public sealed class CastManager
             try { await session.StopAsync().ConfigureAwait(false); } catch { }
             try { await session.DisposeAsync().ConfigureAwait(false); } catch { }
         }
+        _mediaServer.Stop();
         StateChanged?.Invoke();
     }
 
@@ -335,6 +364,18 @@ public sealed class CastManager
 
         try
         {
+            var wifi = _context.GetSystemService(Context.WifiService) as global::Android.Net.Wifi.WifiManager;
+            if (wifi is not null && _multicastLock is null)
+            {
+                _multicastLock = wifi.CreateMulticastLock("igallery_cast_mdns");
+                _multicastLock?.SetReferenceCounted(false);
+                _multicastLock?.Acquire();
+            }
+        }
+        catch { }
+
+        try
+        {
             _nsdManager = (NsdManager?)_context.GetSystemService(Context.NsdService);
             if (_nsdManager is null) return;
 
@@ -368,6 +409,14 @@ public sealed class CastManager
             try { _nsdManager.StopServiceDiscovery(_discoveryListener); } catch { }
         }
         _discoveryListener = null;
+
+        try
+        {
+            if (_multicastLock?.IsHeld == true)
+                _multicastLock.Release();
+        }
+        catch { }
+        _multicastLock = null;
     }
 
     private static string ExtractFriendlyName(NsdServiceInfo info)

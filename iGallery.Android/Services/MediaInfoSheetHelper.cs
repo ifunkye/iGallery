@@ -194,31 +194,42 @@ public static class MediaInfoSheetHelper
             try
             {
                 var result = await state.AiAnalyzer.AnalyzeSingleAsync(item, forceReanalyze: true);
-                if (!activity.IsFinishing && dialog.IsShowing)
+                if (!activity.IsFinishing && !activity.IsDestroyed && dialog.IsShowing)
                     BindAnalysis(result);
             }
             catch (Exception ex)
             {
-                if (!activity.IsFinishing)
+                if (!activity.IsFinishing && !activity.IsDestroyed)
                     Toast.MakeText(activity, $"KI-Analyse fehlgeschlagen: {ex.Message}", ToastLength.Short)?.Show();
-                if (dialog.IsShowing)
+                if (!activity.IsFinishing && !activity.IsDestroyed && dialog.IsShowing)
                     btnAnalyze.Enabled = true;
             }
             finally
             {
-                if (!activity.IsFinishing && dialog.IsShowing)
+                if (!activity.IsFinishing && !activity.IsDestroyed && dialog.IsShowing)
                     progressAi.Visibility = ViewStates.Gone;
             }
         };
 
-        // Load EXIF asynchronously for local images
+        // Load EXIF asynchronously for local images (with MediaStore.SetRequireOriginal for GPS on Android 10+).
         if (item.IsImage && item.HasLocalCopy)
         {
             _ = Task.Run(() =>
             {
                 try
                 {
-                    using var stream = state.LocalMedia.OpenReadStream(item);
+                    Stream? exifStream = null;
+                    if (!string.IsNullOrWhiteSpace(item.ContentUri) && Build.VERSION.SdkInt >= BuildVersionCodes.Q)
+                    {
+                        try
+                        {
+                            var origUri = global::Android.Provider.MediaStore.SetRequireOriginal(global::Android.Net.Uri.Parse(item.ContentUri)!);
+                            exifStream = activity.ContentResolver?.OpenInputStream(origUri);
+                        }
+                        catch { }
+                    }
+                    exifStream ??= state.LocalMedia.OpenReadStream(item);
+                    using var stream = exifStream;
                     var exif = new AndroidExif(stream);
                     var make = exif.GetAttribute(AndroidExif.TagMake)?.Trim();
                     var model = exif.GetAttribute(AndroidExif.TagModel)?.Trim();
@@ -228,7 +239,10 @@ public static class MediaInfoSheetHelper
                     var focal = exif.GetAttribute(AndroidExif.TagFocalLength)?.Trim();
                     var latLong = exif.GetLatLong();
 
-                    var camera = string.Join(" ", new[] { make, model }.Where(s => !string.IsNullOrWhiteSpace(s))).Trim();
+                    var camera = !string.IsNullOrWhiteSpace(make) && !string.IsNullOrWhiteSpace(model) &&
+                                 model.StartsWith(make, StringComparison.OrdinalIgnoreCase)
+                        ? model
+                        : string.Join(" ", new[] { make, model }.Where(s => !string.IsNullOrWhiteSpace(s))).Trim();
                     var metrics = new List<(string Label, string Value)>();
                     if (!string.IsNullOrWhiteSpace(focal))
                         metrics.Add(("Brennweite", FormatFocal(focal)));
@@ -244,7 +258,7 @@ public static class MediaInfoSheetHelper
 
                     activity.RunOnUiThread(() =>
                     {
-                        if (activity.IsFinishing || !dialog.IsShowing) return;
+                        if (activity.IsFinishing || activity.IsDestroyed || !dialog.IsShowing) return;
 
                         cardExif.Visibility = ViewStates.Visible;
                         if (!string.IsNullOrWhiteSpace(camera))

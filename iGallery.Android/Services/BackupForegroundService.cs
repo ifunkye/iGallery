@@ -17,9 +17,14 @@ public sealed class BackupForegroundService : Service
     private const int NotificationId = 4101;
     private const int SummaryNotificationId = 4102;
 
-    private bool _isProcessing;
+    private readonly object _notifyLock = new();
     private DateTime _lastNotifyUtc = DateTime.MinValue;
     private int _lastNotifyIndex = -1;
+
+    private sealed class DirectProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
+    }
 
     public override IBinder? OnBind(Intent? intent) => null;
 
@@ -30,8 +35,11 @@ public sealed class BackupForegroundService : Service
         if (intent?.Action == ActionCancelUpload)
         {
             BackgroundBackupManager.Instance.CancelAll();
-            StopForeground(StopForegroundFlags.Remove);
-            StopSelf();
+            if (!BackgroundBackupManager.Instance.IsRunning)
+            {
+                StopForeground(StopForegroundFlags.Remove);
+                StopSelf();
+            }
             return StartCommandResult.NotSticky;
         }
 
@@ -41,108 +49,143 @@ public sealed class BackupForegroundService : Service
         else
             StartForeground(NotificationId, initialNotification);
 
-        if (!_isProcessing)
+        if (BackgroundBackupManager.Instance.TryBeginServiceLoop(out var ct))
         {
-            _isProcessing = true;
-            _ = ProcessQueueAsync();
+            _ = ProcessQueueAsync(ct);
         }
 
         return StartCommandResult.NotSticky;
     }
 
-    private async Task ProcessQueueAsync()
+    public override void OnTimeout(int startId, ForegroundService fgsType)
+    {
+        BackgroundBackupManager.Instance.CancelAll();
+        StopForeground(StopForegroundFlags.Remove);
+        StopSelf(startId);
+    }
+
+    private async Task ProcessQueueAsync(CancellationToken ct)
     {
         var manager = BackgroundBackupManager.Instance;
         var state = GalleryAppState.Get(this);
-        var ct = manager.BeginRun();
         var combinedSummary = new BackupSummary();
         var processedSoFar = 0;
 
         try
         {
-            await using var client = RemoteStorageClientFactory.Create(state.Settings.Server);
+            var settingsSnapshot = state.GetSettingsSnapshot();
+            await using var client = RemoteStorageClientFactory.Create(settingsSnapshot.Server, () => NetworkHelper.IsWifiConnected(this));
 
-            while (!ct.IsCancellationRequested && manager.TryDequeue(out var job) && job is not null)
+            while (true)
             {
-                var folderName = job.FolderName ?? job.Items.FirstOrDefault()?.DirectoryName ?? string.Empty;
-                combinedSummary.TotalCandidates += job.Items.Count;
-
-                var progress = new Progress<BackupProgress>(p =>
+                while (!ct.IsCancellationRequested && manager.TryDequeue(out var job) && job is not null)
                 {
-                    var overallTotal = Math.Max(combinedSummary.TotalCandidates, manager.TotalItems);
-                    var currentIdx = processedSoFar + p.CurrentIndex;
-                    var msg = $"Sichere ({currentIdx}/{overallTotal}): {p.CurrentFileName} · {p.CurrentFilePercent}%";
-                    manager.ReportProgress(folderName, p.CurrentIndex, processedSoFar, overallTotal, p.CurrentFileName, p.CurrentFilePercent, msg);
-
-                    var now = DateTime.UtcNow;
-                    if (currentIdx != _lastNotifyIndex || (now - _lastNotifyUtc).TotalMilliseconds >= 400 || p.CurrentFilePercent >= 100)
+                    var liveSettings = state.GetSettingsSnapshot();
+                    if (liveSettings.WifiOnlyUpload && !NetworkHelper.IsWifiConnected(this))
                     {
-                        _lastNotifyIndex = currentIdx;
-                        _lastNotifyUtc = now;
-                        UpdateProgressNotification($"iGallery Sicherung ({currentIdx}/{overallTotal})", msg, p.CurrentFilePercent, false);
+                        combinedSummary.FailedCount += job.Items.Count;
+                        combinedSummary.Errors.Add("WLAN getrennt – Sicherung pausiert (Nur WLAN aktiviert).");
+                        manager.MarkItemsFinished(job.Items);
+                        manager.FinishJobFolderIfIdle(job.FolderName);
+                        continue;
                     }
-                });
 
-                var jobSummary = await state.BackupService.UploadItemsAsync(
-                    client,
-                    job.Items,
-                    item => Task.FromResult(state.LocalMedia.OpenReadStream(item)),
-                    job.Behavior,
-                    item => state.LocalMedia.TryDeleteLocalDirectAsync(item),
-                    state.Settings.VerifyUploadBeforeLocalDelete,
-                    progress,
-                    ct).ConfigureAwait(false);
+                    var folderName = job.FolderName ?? job.Items.FirstOrDefault()?.DirectoryName ?? string.Empty;
+                    combinedSummary.TotalCandidates += job.Items.Count;
 
-                processedSoFar += job.Items.Count;
-                combinedSummary.UploadedCount += jobSummary.UploadedCount;
-                combinedSummary.SkippedAlreadySyncedCount += jobSummary.SkippedAlreadySyncedCount;
-                combinedSummary.LocalDeletedCount += jobSummary.LocalDeletedCount;
-                combinedSummary.FailedCount += jobSummary.FailedCount;
-                combinedSummary.PendingLocalDeleteItems.AddRange(jobSummary.PendingLocalDeleteItems);
-                combinedSummary.Errors.AddRange(jobSummary.Errors);
-
-                var uploadedInfos = new List<RemoteFileInfo>(job.Items.Count);
-                foreach (var item in job.Items)
-                {
-                    if (!string.IsNullOrWhiteSpace(item.RemotePath))
+                    var progress = new DirectProgress<BackupProgress>(p =>
                     {
-                        uploadedInfos.Add(new RemoteFileInfo
+                        var overallTotal = Math.Max(combinedSummary.TotalCandidates, manager.TotalItems);
+                        var currentIdx = processedSoFar + p.CurrentIndex;
+                        var msg = $"Sichere ({currentIdx}/{overallTotal}): {p.CurrentFileName} · {p.CurrentFilePercent}%";
+                        manager.ReportProgress(folderName, p.CurrentIndex, processedSoFar, overallTotal, p.CurrentFileName, p.CurrentFilePercent, msg);
+
+                        var shouldNotify = false;
+                        lock (_notifyLock)
                         {
-                            DirectoryName = item.DirectoryName,
-                            FileName = item.FileName,
-                            RemotePath = item.RemotePath!,
-                            SizeBytes = item.SizeBytes,
-                            LastModifiedUtc = item.DateTakenUtc,
-                            MediaType = item.MediaType
-                        });
+                            var now = DateTime.UtcNow;
+                            if (currentIdx != _lastNotifyIndex || (now - _lastNotifyUtc).TotalMilliseconds >= 400 || p.CurrentFilePercent >= 100)
+                            {
+                                _lastNotifyIndex = currentIdx;
+                                _lastNotifyUtc = now;
+                                shouldNotify = true;
+                            }
+                        }
+
+                        if (shouldNotify)
+                            UpdateProgressNotification($"iGallery Sicherung ({currentIdx}/{overallTotal})", msg, p.CurrentFilePercent, false);
+                    });
+
+                    var jobSummary = await state.BackupService.UploadItemsAsync(
+                        client,
+                        job.Items,
+                        item => Task.FromResult(state.LocalMedia.OpenReadStream(item)),
+                        job.Behavior,
+                        item => state.LocalMedia.TryDeleteLocalDirectAsync(item),
+                        liveSettings.VerifyUploadBeforeLocalDelete,
+                        progress,
+                        ct).ConfigureAwait(false);
+
+                    processedSoFar += job.Items.Count;
+                    combinedSummary.UploadedCount += jobSummary.UploadedCount;
+                    combinedSummary.SkippedAlreadySyncedCount += jobSummary.SkippedAlreadySyncedCount;
+                    combinedSummary.LocalDeletedCount += jobSummary.LocalDeletedCount;
+                    combinedSummary.FailedCount += jobSummary.FailedCount;
+                    combinedSummary.PendingLocalDeleteItems.AddRange(jobSummary.PendingLocalDeleteItems);
+                    combinedSummary.Errors.AddRange(jobSummary.Errors);
+
+                    var uploadedInfos = new List<RemoteFileInfo>(job.Items.Count);
+                    foreach (var item in job.Items)
+                    {
+                        if (!string.IsNullOrWhiteSpace(item.RemotePath) && item.HasRemoteCopy)
+                        {
+                            uploadedInfos.Add(new RemoteFileInfo
+                            {
+                                DirectoryName = item.DirectoryName,
+                                FileName = item.FileName,
+                                RemotePath = item.RemotePath!,
+                                SizeBytes = item.SizeBytes,
+                                LastModifiedUtc = item.DateTakenUtc,
+                                MediaType = item.MediaType
+                            });
+                        }
                     }
+                    if (uploadedInfos.Count > 0)
+                        state.UpsertRemoteFiles(uploadedInfos);
+
+                    manager.MarkItemsFinished(job.Items);
+
+                    var directlyDeleted = job.Items
+                        .Where(i => i.LocationState == MediaLocationState.RemoteOnly)
+                        .ToList();
+                    if (directlyDeleted.Count > 0)
+                        state.MarkLocalDeleted(directlyDeleted);
+
+                    manager.FinishJobFolderIfIdle(folderName);
                 }
-                if (uploadedInfos.Count > 0)
-                    state.UpsertRemoteFiles(uploadedInfos);
-                manager.MarkItemsFinished(job.Items);
 
-                var directlyDeleted = job.Items
-                    .Where(i => i.LocationState == MediaLocationState.RemoteOnly)
-                    .ToList();
-                if (directlyDeleted.Count > 0)
-                    state.MarkLocalDeleted(directlyDeleted);
-
-                manager.FinishJobFolderIfIdle(folderName);
+                if (manager.TryFinishServiceLoopIfEmpty(combinedSummary))
+                {
+                    PostSummaryNotification(this, combinedSummary);
+                    StopForeground(StopForegroundFlags.Remove);
+                    StopSelf();
+                    return;
+                }
             }
         }
         catch (System.OperationCanceledException)
         {
             combinedSummary.Errors.Add("Upload abgebrochen.");
+            manager.TryFinishServiceLoopIfEmpty(combinedSummary);
+            PostSummaryNotification(this, combinedSummary);
+            StopForeground(StopForegroundFlags.Remove);
+            StopSelf();
         }
         catch (Exception ex)
         {
             combinedSummary.FailedCount++;
             combinedSummary.Errors.Add(ex.Message);
-        }
-        finally
-        {
-            _isProcessing = false;
-            manager.CompleteRun(combinedSummary);
+            manager.TryFinishServiceLoopIfEmpty(combinedSummary);
             PostSummaryNotification(this, combinedSummary);
             StopForeground(StopForegroundFlags.Remove);
             StopSelf();
@@ -155,8 +198,7 @@ public sealed class BackupForegroundService : Service
         var nm = context.GetSystemService(Context.NotificationService) as NotificationManager;
         if (nm is null) return;
 
-        var existing = nm.GetNotificationChannel(ChannelId);
-        if (existing is not null) return;
+        if (nm.GetNotificationChannel(ChannelId) is not null) return;
 
         var channel = new NotificationChannel(ChannelId, "iGallery Hintergrund-Sicherung", NotificationImportance.Default)
         {

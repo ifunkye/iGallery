@@ -9,29 +9,55 @@
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
         android:background="@color/bg_surface"
         app:navigationIcon="@drawable/ic_back"
-        app:title="@string/image_editor_title"
+        app:title="Bearbeiten"
         app:titleTextColor="@color/text_primary">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnReset"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:text="@string/reset"
-            android:textColor="@color/text_secondary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:layout_gravity="end"
             android:layout_marginEnd="8dp"
+            android:minHeight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
             android:text="@string/save" />
+
+        <ImageButton
+            android:id="@+id/btnCompare"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_compare"
+            android:contentDescription="Original vergleichen (gedrückt halten)" />
+
+        <ImageButton
+            android:id="@+id/btnRedo"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="end"
+            android:alpha="0.35"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_redo"
+            android:contentDescription="Wiederholen" />
+
+        <ImageButton
+            android:id="@+id/btnUndo"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="end"
+            android:alpha="0.35"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_undo"
+            android:contentDescription="Rückgängig" />
     </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- Preview Area -->
@@ -40,7 +66,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="12dp">
+        android:padding="10dp">
 
         <ImageView
             android:id="@+id/imgPreview"
@@ -54,11 +80,29 @@
             android:layout_height="match_parent"
             android:visibility="visible" />
 
+        <TextView
+            android:id="@+id/txtCompareBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_badge_pill"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:text="Original"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <ProgressBar
             android:id="@+id/progressEditor"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_gravity="center"
+            android:indeterminateTint="@color/accent_primary"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -95,159 +139,280 @@
                         android:id="@+id/btnRatioFree"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
                         android:text="Frei" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRatioOriginal"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:text="Original" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRatio11"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
                         android:text="1:1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRatio45"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:text="4:5" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRatio43"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
                         android:text="4:3" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRatio169"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:text="16:9" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRatio32"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
                         android:text="3:2" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRatio169"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:text="16:9" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRatio916"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:text="9:16" />
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnApplyCrop"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Zuschnitt anwenden" />
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReset"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/reset"
+                    android:textColor="@color/text_secondary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnApplyCrop"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Zuschnitt anwenden" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Rotate / Flip Panel -->
+        <!-- Rotate / Flip / Straighten Panel -->
         <LinearLayout
             android:id="@+id/panelRotate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:visibility="gone">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRotateLeft"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="4dp"
-                android:text="-90°"
-                app:icon="@drawable/ic_rotate_left"
-                app:iconGravity="top" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRotateRight"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="4dp"
-                android:text="+90°"
-                app:icon="@drawable/ic_rotate_right"
-                app:iconGravity="top" />
+                <TextView
+                    android:id="@+id/txtStraighten"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Begradigen: 0°"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnFlipH"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="4dp"
-                android:text="Spiegeln H"
-                app:icon="@drawable/ic_flip"
-                app:iconGravity="top" />
+                <SeekBar
+                    android:id="@+id/seekStraighten"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:progress="45" />
+            </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnFlipV"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Spiegeln V"
-                app:icon="@drawable/ic_flip"
-                app:iconGravity="top" />
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRotateLeft"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="-90°"
+                    app:icon="@drawable/ic_rotate_left"
+                    app:iconGravity="top" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRotateRight"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="+90°"
+                    app:icon="@drawable/ic_rotate_right"
+                    app:iconGravity="top" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFlipH"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="Spiegeln H"
+                    app:icon="@drawable/ic_flip"
+                    app:iconGravity="top" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFlipV"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Spiegeln V"
+                    app:icon="@drawable/ic_flip"
+                    app:iconGravity="top" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Adjust Panel -->
-        <LinearLayout
+        <ScrollView
             android:id="@+id/panelAdjust"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:maxHeight="200dp"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/txtBrightness"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Helligkeit: 0"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-            <SeekBar
-                android:id="@+id/seekBrightness"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:max="200"
-                android:progress="100" />
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
 
-            <TextView
-                android:id="@+id/txtContrast"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Kontrast: 100%"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-            <SeekBar
-                android:id="@+id/seekContrast"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="200"
-                android:progress="100" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAutoEnhance"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginBottom="6dp"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Auto-Optimieren"
+                    app:icon="@drawable/ic_auto_fix" />
 
-            <TextView
-                android:id="@+id/txtSaturation"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Sättigung: 100%"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-            <SeekBar
-                android:id="@+id/seekSaturation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="200"
-                android:progress="100" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/txtBrightness"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Helligkeit: 0"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+                <SeekBar
+                    android:id="@+id/seekBrightness"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="200"
+                    android:progress="100" />
+
+                <TextView
+                    android:id="@+id/txtContrast"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Kontrast: 100%"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+                <SeekBar
+                    android:id="@+id/seekContrast"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="200"
+                    android:progress="100" />
+
+                <TextView
+                    android:id="@+id/txtSaturation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Sättigung: 100%"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+                <SeekBar
+                    android:id="@+id/seekSaturation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="200"
+                    android:progress="100" />
+
+                <TextView
+                    android:id="@+id/txtWarmth"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Wärme: 0"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+                <SeekBar
+                    android:id="@+id/seekWarmth"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="200"
+                    android:progress="100" />
+
+                <TextView
+                    android:id="@+id/txtVignette"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Vignette: 0%"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+                <SeekBar
+                    android:id="@+id/seekVignette"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100"
+                    android:progress="0" />
+            </LinearLayout>
+        </ScrollView>
 
         <!-- Filter Panel -->
         <HorizontalScrollView
@@ -268,6 +433,9 @@
 
                 <com.google.android.material.chip.Chip android:id="@+id/chipFilterNone" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Original" android:checked="true" />
                 <com.google.android.material.chip.Chip android:id="@+id/chipFilterVivid" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lebendig" />
+                <com.google.android.material.chip.Chip android:id="@+id/chipFilterFilm" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Film" />
+                <com.google.android.material.chip.Chip android:id="@+id/chipFilterMatte" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Matte" />
+                <com.google.android.material.chip.Chip android:id="@+id/chipFilterGold" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Gold" />
                 <com.google.android.material.chip.Chip android:id="@+id/chipFilterBw" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S/W" />
                 <com.google.android.material.chip.Chip android:id="@+id/chipFilterSepia" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sepia" />
                 <com.google.android.material.chip.Chip android:id="@+id/chipFilterCool" style="@style/Widget.iGallery.FilterChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kalt" />
@@ -281,8 +449,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
             android:orientation="horizontal"
-            android:background="@color/bg_surface_elevated"
+            android:background="@drawable/bg_info_card"
             android:padding="4dp">
 
             <com.google.android.material.button.MaterialButton
@@ -291,8 +461,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minWidth="0dp"
                 android:text="Zuschnitt"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTabAdjust"
@@ -300,8 +471,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minWidth="0dp"
                 android:text="Anpassen"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTabFilter"
@@ -309,8 +481,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minWidth="0dp"
                 android:text="Filter"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTabRotate"
@@ -318,8 +491,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:minWidth="0dp"
                 android:text="Drehen"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
     </LinearLayout>

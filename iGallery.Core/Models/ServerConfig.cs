@@ -17,13 +17,24 @@ public sealed class ServerConfig
 
     public bool HasFallbackHost => !string.IsNullOrWhiteSpace(FallbackHost);
 
-    public int EffectiveFallbackPort => FallbackPort is > 0 and <= 65535 ? FallbackPort : Port;
+    public int EffectiveFallbackPort => FallbackPort is > 0 and <= 65535
+        ? FallbackPort
+        : (Port is > 0 and <= 65535 ? Port : GetDefaultPort(Protocol));
 
-    public bool IsConfigured =>
-        Enabled &&
-        (!string.IsNullOrWhiteSpace(Host) || !string.IsNullOrWhiteSpace(FallbackHost)) &&
-        Port is > 0 and <= 65535 &&
-        !string.IsNullOrWhiteSpace(Username);
+    public int EffectivePrimaryPort => Port is > 0 and <= 65535 ? Port : GetDefaultPort(Protocol);
+
+    public bool IsConfigured
+    {
+        get
+        {
+            if (!Enabled || string.IsNullOrWhiteSpace(Username))
+                return false;
+
+            var primaryValid = !string.IsNullOrWhiteSpace(Host) && Port is > 0 and <= 65535;
+            var fallbackValid = !string.IsNullOrWhiteSpace(FallbackHost) && EffectiveFallbackPort is > 0 and <= 65535;
+            return primaryValid || fallbackValid;
+        }
+    }
 
     public IReadOnlyList<(string Host, int Port, bool IsFallback)> GetConnectionEndpoints(bool isWifiConnected)
     {
@@ -31,10 +42,26 @@ public sealed class ServerConfig
         var allowPrimary = !PreferPrimaryHostOnWifiOnly || isWifiConnected;
 
         if (allowPrimary && !string.IsNullOrWhiteSpace(Host))
-            endpoints.Add((Host.Trim(), Port, false));
+        {
+            var primaryHost = Host.Trim();
+            var primaryPort = EffectivePrimaryPort;
+            if (primaryPort is > 0 and <= 65535)
+                endpoints.Add((primaryHost, primaryPort, false));
+        }
 
         if (HasFallbackHost)
-            endpoints.Add((FallbackHost.Trim(), EffectiveFallbackPort, true));
+        {
+            var fbHost = FallbackHost.Trim();
+            var fbPort = EffectiveFallbackPort;
+            if (fbPort is > 0 and <= 65535)
+            {
+                var duplicate = endpoints.Any(e =>
+                    e.Port == fbPort &&
+                    string.Equals(e.Host, fbHost, StringComparison.OrdinalIgnoreCase));
+                if (!duplicate)
+                    endpoints.Add((fbHost, fbPort, true));
+            }
+        }
 
         return endpoints;
     }
@@ -61,14 +88,14 @@ public sealed class ServerConfig
     {
         Enabled = Enabled,
         Protocol = Protocol,
-        Host = Host,
+        Host = Host ?? string.Empty,
         Port = Port,
-        FallbackHost = FallbackHost,
+        FallbackHost = FallbackHost ?? string.Empty,
         FallbackPort = FallbackPort,
         PreferPrimaryHostOnWifiOnly = PreferPrimaryHostOnWifiOnly,
-        Username = Username,
-        Password = Password,
-        RemoteBasePath = RemoteBasePath,
+        Username = Username ?? string.Empty,
+        Password = Password ?? string.Empty,
+        RemoteBasePath = string.IsNullOrWhiteSpace(RemoteBasePath) ? "/iGallery" : RemoteBasePath,
         AcceptUntrustedCertificates = AcceptUntrustedCertificates,
         TimeoutSeconds = TimeoutSeconds
     };

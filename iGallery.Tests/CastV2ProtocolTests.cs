@@ -34,4 +34,20 @@ public sealed class CastV2ProtocolTests
         Assert.Contains("\"PAUSE\"", CastV2Protocol.BuildSimpleMediaPayload("PAUSE", 2, 42));
         Assert.Contains("\"SEEK\"", CastV2Protocol.BuildSeekPayload(3, 42, 12.5));
     }
+
+    [Fact]
+    public void DecodeMessageBody_SkipsUnknownFixedWireTypesAndBinaryField()
+    {
+        // Field 9 (wire type 1, 64-bit fixed) + field 10 (wire type 5, 32-bit fixed) + field 2 ("src")
+        byte[] body =
+        [
+            (9 << 3) | 1, 1, 2, 3, 4, 5, 6, 7, 8,
+            (10 << 3) | 5, 9, 10, 11, 12,
+            (7 << 3) | 2, 2, 0xFF, 0xFE, // binary payload_binary skipped
+            (2 << 3) | 2, 3, (byte)'s', (byte)'r', (byte)'c'
+        ];
+
+        var decoded = CastV2Protocol.DecodeMessageBody(body);
+        Assert.Equal("src", decoded.SourceId);
+    }
 }

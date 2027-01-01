@@ -190,13 +190,21 @@ public sealed class LocalMediaRepository
         if (mediaType == MediaType.Video)
             projectionList.Add(MediaStore.Video.IVideoColumns.Duration);
 
+        var selectionParts = new List<string>();
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.Q)
+            selectionParts.Add($"{MediaStore.IMediaColumns.IsPending} = 0");
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.R)
+            selectionParts.Add($"{MediaStore.IMediaColumns.IsTrashed} = 0");
+        selectionParts.Add($"{MediaStore.IMediaColumns.Size} > 0");
+        var selection = string.Join(" AND ", selectionParts);
+
         ICursor? cursor = null;
         try
         {
             cursor = _context.ContentResolver?.Query(
                 collectionUri,
                 projectionList.ToArray(),
-                null,
+                selection,
                 null,
                 $"{MediaStore.IMediaColumns.DateModified} DESC");
 
@@ -255,9 +263,11 @@ public sealed class LocalMediaRepository
                 var dateTakenMs = dateTakenCol >= 0 ? cursor.GetLong(dateTakenCol) : 0L;
                 var dateModSec = dateModCol >= 0 ? cursor.GetLong(dateModCol) : 0L;
                 DateTime dateUtc;
-                if (dateTakenMs > 0)
+                var minMs = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
+                var maxMs = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
+                if (dateTakenMs > 0 && dateTakenMs >= minMs && dateTakenMs <= maxMs)
                     dateUtc = DateTimeOffset.FromUnixTimeMilliseconds(dateTakenMs).UtcDateTime;
-                else if (dateModSec > 0)
+                else if (dateModSec > 0 && dateModSec * 1000L >= minMs && dateModSec * 1000L <= maxMs)
                     dateUtc = DateTimeOffset.FromUnixTimeSeconds(dateModSec).UtcDateTime;
                 else
                     dateUtc = DateTime.UtcNow;

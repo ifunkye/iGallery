@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Text;
 using iGallery.Core.Models;
 
 namespace iGallery.Core.Services;
@@ -7,39 +9,32 @@ public static class AiSearchService
     private static readonly Dictionary<string, string> SpecialSingularMap = new(StringComparer.OrdinalIgnoreCase)
     {
         ["baeren"] = "baer",
-        ["bären"] = "bär",
         ["voegel"] = "vogel",
-        ["vögel"] = "vogel",
         ["haeuser"] = "haus",
-        ["häuser"] = "haus",
         ["baeume"] = "baum",
-        ["bäume"] = "baum",
         ["hunde"] = "hund",
-        ["katzen"] = "katze",
+        ["katzen"] = "katz",
+        ["katze"] = "katz",
         ["autos"] = "auto",
         ["berge"] = "berg",
-        ["blumen"] = "blume",
+        ["blumen"] = "blum",
+        ["blume"] = "blum",
         ["pferde"] = "pferd",
         ["fische"] = "fisch",
         ["pilze"] = "pilz",
         ["staedte"] = "stadt",
-        ["städte"] = "stadt",
         ["straende"] = "strand",
-        ["strände"] = "strand",
         ["schiffe"] = "schiff",
         ["boote"] = "boot",
         ["zuege"] = "zug",
-        ["züge"] = "zug",
         ["woelfe"] = "wolf",
-        ["wölfe"] = "wolf",
         ["fuechse"] = "fuchs",
-        ["füchse"] = "fuchs",
         ["tiere"] = "tier",
         ["wildtiere"] = "wildtier",
         ["haustiere"] = "haustier",
-        ["pflanzen"] = "pflanze",
+        ["pflanzen"] = "pflanz",
+        ["pflanze"] = "pflanz",
         ["buecher"] = "buch",
-        ["bücher"] = "buch",
         ["menschen"] = "mensch",
         ["bears"] = "bear",
         ["dogs"] = "dog",
@@ -52,12 +47,73 @@ public static class AiSearchService
         ["animals"] = "animal"
     };
 
+    private sealed record NormalizedTag(
+        string Label,
+        string DeLower,
+        string DeNorm,
+        string EnLower,
+        string EnNorm,
+        string Category,
+        string CatLower,
+        string CatNorm,
+        double ConfWeight);
+
+    private sealed record NormalizedToken(string Raw, string Lower, string Norm);
+
+    private sealed record NormalizedAnalysisCache(
+        int TagCount,
+        int TokenCount,
+        NormalizedTag[] Tags,
+        NormalizedToken[] Tokens);
+
+    private static readonly ConditionalWeakTable<MediaAiAnalysis, NormalizedAnalysisCache> AnalysisCache = new();
+
+    private static NormalizedAnalysisCache GetOrBuildCache(MediaAiAnalysis analysis)
+    {
+        if (AnalysisCache.TryGetValue(analysis, out var existing) &&
+            existing.TagCount == analysis.Tags.Count &&
+            existing.TokenCount == analysis.SearchTokens.Count)
+        {
+            return existing;
+        }
+
+        var tags = new NormalizedTag[analysis.Tags.Count];
+        for (var i = 0; i < analysis.Tags.Count; i++)
+        {
+            var tag = analysis.Tags[i];
+            tags[i] = new NormalizedTag(
+                tag.Label,
+                tag.Label.ToLowerInvariant(),
+                NormalizeToken(tag.Label),
+                tag.EnglishLabel.ToLowerInvariant(),
+                NormalizeToken(tag.EnglishLabel),
+                tag.Category,
+                tag.Category.ToLowerInvariant(),
+                NormalizeToken(tag.Category),
+                0.5 + tag.Confidence * 1.5);
+        }
+
+        var tokens = new NormalizedToken[analysis.SearchTokens.Count];
+        for (var i = 0; i < analysis.SearchTokens.Count; i++)
+        {
+            var tok = analysis.SearchTokens[i];
+            tokens[i] = new NormalizedToken(tok, tok.ToLowerInvariant(), NormalizeToken(tok));
+        }
+
+        var built = new NormalizedAnalysisCache(analysis.Tags.Count, analysis.SearchTokens.Count, tags, tokens);
+        AnalysisCache.Remove(analysis);
+        AnalysisCache.Add(analysis, built);
+        return built;
+    }
+
     public static string NormalizeToken(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return string.Empty;
 
-        var s = text.Trim().ToLowerInvariant()
+        var s = text.Trim()
+            .Normalize(NormalizationForm.FormC)
+            .ToLowerInvariant()
             .Replace("ä", "ae")
             .Replace("ö", "oe")
             .Replace("ü", "ue")
@@ -101,6 +157,7 @@ public static class AiSearchService
         foreach (var item in allMedia)
         {
             analyses.TryGetValue(item.Key, out var analysis);
+            var cached = analysis is not null ? GetOrBuildCache(analysis) : null;
 
             var totalScore = 0.0;
             var allMatched = true;
@@ -114,75 +171,72 @@ public static class AiSearchService
             foreach (var (raw, norm) in termPairs)
             {
                 var termScore = 0.0;
+                var allowSubstring = raw.Length >= 2;
 
-                if (analysis is not null)
+                if (cached is not null)
                 {
-                    foreach (var tag in analysis.Tags)
+                    foreach (var tag in cached.Tags)
                     {
-                        var deLower = tag.Label.ToLowerInvariant();
-                        var deNorm = NormalizeToken(tag.Label);
-                        var enLower = tag.EnglishLabel.ToLowerInvariant();
-                        var catLower = tag.Category.ToLowerInvariant();
-                        var catNorm = NormalizeToken(tag.Category);
-
-                        var confWeight = 0.5 + tag.Confidence * 1.5;
-
-                        if (deLower == raw || deNorm == norm || enLower == raw)
+                        if (tag.DeLower == raw || tag.DeNorm == norm || tag.EnLower == raw || tag.EnNorm == norm)
                         {
-                            termScore = Math.Max(termScore, 100.0 * confWeight);
+                            termScore = Math.Max(termScore, 100.0 * tag.ConfWeight);
                             matchedTags.Add(tag.Label);
                         }
-                        else if (deLower.Contains(raw, StringComparison.Ordinal) ||
-                                 deNorm.Contains(norm, StringComparison.Ordinal) ||
-                                 enLower.Contains(raw, StringComparison.Ordinal))
+                        else if (allowSubstring && (
+                            tag.DeLower.Contains(raw, StringComparison.Ordinal) ||
+                            (norm.Length >= 2 && tag.DeNorm.Contains(norm, StringComparison.Ordinal)) ||
+                            tag.EnLower.Contains(raw, StringComparison.Ordinal) ||
+                            (norm.Length >= 2 && tag.EnNorm.Contains(norm, StringComparison.Ordinal))))
                         {
-                            termScore = Math.Max(termScore, 80.0 * confWeight);
+                            termScore = Math.Max(termScore, 80.0 * tag.ConfWeight);
                             matchedTags.Add(tag.Label);
                         }
-                        else if (catLower == raw || catNorm == norm)
+                        else if (tag.CatLower == raw || tag.CatNorm == norm)
                         {
-                            termScore = Math.Max(termScore, 65.0 * confWeight);
+                            termScore = Math.Max(termScore, 65.0 * tag.ConfWeight);
                             matchedTags.Add(tag.Category);
                         }
-                        else if (catLower.Contains(raw, StringComparison.Ordinal) ||
-                                 catNorm.Contains(norm, StringComparison.Ordinal))
+                        else if (allowSubstring && (
+                            tag.CatLower.Contains(raw, StringComparison.Ordinal) ||
+                            (norm.Length >= 2 && tag.CatNorm.Contains(norm, StringComparison.Ordinal))))
                         {
-                            termScore = Math.Max(termScore, 50.0 * confWeight);
+                            termScore = Math.Max(termScore, 50.0 * tag.ConfWeight);
                             matchedTags.Add(tag.Category);
                         }
                     }
 
                     if (termScore < 55.0)
                     {
-                        foreach (var tok in analysis.SearchTokens)
+                        foreach (var tok in cached.Tokens)
                         {
-                            var tokLower = tok.ToLowerInvariant();
-                            var tokNorm = NormalizeToken(tok);
-                            if (tokLower == raw || tokNorm == norm)
+                            if (tok.Lower == raw || tok.Norm == norm)
                             {
                                 termScore = Math.Max(termScore, 60.0);
-                                var bestTag = analysis.Tags.FirstOrDefault()?.Label;
-                                matchedTags.Add(bestTag ?? tok);
+                                var bestTag = FindBestMatchingTagLabel(cached.Tags, raw, norm)
+                                    ?? cached.Tags.FirstOrDefault()?.Label;
+                                matchedTags.Add(bestTag ?? tok.Raw);
                                 break;
                             }
-                            if (tokLower.Contains(raw, StringComparison.Ordinal) ||
-                                (norm.Length >= 3 && tokNorm.Contains(norm, StringComparison.Ordinal)))
+                            if (allowSubstring && (
+                                tok.Lower.Contains(raw, StringComparison.Ordinal) ||
+                                (norm.Length >= 3 && tok.Norm.Contains(norm, StringComparison.Ordinal))))
                             {
                                 termScore = Math.Max(termScore, 42.0);
-                                var bestTag = analysis.Tags.FirstOrDefault()?.Label;
-                                matchedTags.Add(bestTag ?? tok);
+                                var bestTag = FindBestMatchingTagLabel(cached.Tags, raw, norm)
+                                    ?? cached.Tags.FirstOrDefault()?.Label;
+                                matchedTags.Add(bestTag ?? tok.Raw);
                             }
                         }
                     }
                 }
 
                 // Secondary match against filename / directory name.
-                if (fileLower.Contains(raw, StringComparison.Ordinal) ||
+                if ((allowSubstring && fileLower.Contains(raw, StringComparison.Ordinal)) ||
                     (norm.Length >= 3 && fileNorm.Contains(norm, StringComparison.Ordinal)))
                 {
                     termScore = Math.Max(termScore, 28.0);
                 }
-                else if (dirLower.Contains(raw, StringComparison.Ordinal) ||
+                else if ((allowSubstring && dirLower.Contains(raw, StringComparison.Ordinal)) ||
                          (norm.Length >= 3 && dirNorm.Contains(norm, StringComparison.Ordinal)))
                 {
                     termScore = Math.Max(termScore, 18.0);
@@ -213,6 +267,24 @@ public static class AiSearchService
             .OrderByDescending(r => r.Score)
             .ThenByDescending(r => r.Item.DateTakenUtc)
             .ToList();
+    }
+
+    private static string? FindBestMatchingTagLabel(NormalizedTag[] tags, string raw, string norm)
+    {
+        foreach (var t in tags)
+        {
+            if (t.DeLower.Contains(raw, StringComparison.Ordinal) ||
+                t.EnLower.Contains(raw, StringComparison.Ordinal) ||
+                t.CatLower.Contains(raw, StringComparison.Ordinal) ||
+                (norm.Length >= 2 && (
+                    t.DeNorm.Contains(norm, StringComparison.Ordinal) ||
+                    t.EnNorm.Contains(norm, StringComparison.Ordinal) ||
+                    t.CatNorm.Contains(norm, StringComparison.Ordinal))))
+            {
+                return t.Label;
+            }
+        }
+        return null;
     }
 
     public static List<(string Label, int Count)> GetTopTags(

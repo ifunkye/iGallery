@@ -9,12 +9,12 @@ public sealed record AiLabelEntry(int Index, string EnglishLabel, string GermanL
 public sealed class AiLabelCatalog
 {
     private const string ResourceName = "iGallery.Core.Resources.imagenet_labels_de.tsv";
-    private readonly AiLabelEntry[] _entries;
+    private readonly Dictionary<int, AiLabelEntry> _entriesByIndex;
 
     private static readonly Lazy<AiLabelCatalog> SharedInstance = new(() => new AiLabelCatalog());
     public static AiLabelCatalog Default => SharedInstance.Value;
 
-    public int Count => _entries.Length;
+    public int Count => _entriesByIndex.Count;
 
     private AiLabelCatalog()
     {
@@ -23,7 +23,7 @@ public sealed class AiLabelCatalog
             ?? throw new InvalidOperationException($"Embedded resource '{ResourceName}' not found.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
 
-        var list = new List<AiLabelEntry>(1000);
+        var map = new Dictionary<int, AiLabelEntry>(1024);
         string? line;
         while ((line = reader.ReadLine()) is not null)
         {
@@ -38,18 +38,14 @@ public sealed class AiLabelCatalog
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            list.Add(new AiLabelEntry(index, en, de, cats));
+            map[index] = new AiLabelEntry(index, en, de, cats);
         }
 
-        _entries = list.OrderBy(e => e.Index).ToArray();
+        _entriesByIndex = map;
     }
 
-    public AiLabelEntry? GetEntry(int classIndex)
-    {
-        if (classIndex < 0 || classIndex >= _entries.Length)
-            return null;
-        return _entries[classIndex];
-    }
+    public AiLabelEntry? GetEntry(int classIndex) =>
+        _entriesByIndex.TryGetValue(classIndex, out var entry) ? entry : null;
 
     public (List<AiTag> Tags, List<string> SearchTokens) BuildTagsFromProbabilities(
         ReadOnlySpan<float> scores,
@@ -63,13 +59,43 @@ public sealed class AiLabelCatalog
         var limit = Math.Clamp(maxTags, 1, 20);
         var threshold = Math.Clamp(minConfidence, 0.01f, 0.99f);
 
-        var indices = new int[probs.Length];
+        // Single-pass top-K selection without sorting all 1,000 classes.
+        var topIdx = new int[Math.Min(limit, probs.Length)];
+        var topVal = new float[topIdx.Length];
+        var filled = 0;
+
         for (var i = 0; i < probs.Length; i++)
-            indices[i] = i;
+        {
+            var val = probs[i];
+            if (val <= 0f || float.IsNaN(val)) continue;
 
-        Array.Sort(indices, (a, b) => probs[b].CompareTo(probs[a]));
+            if (filled < topIdx.Length)
+            {
+                var pos = filled++;
+                while (pos > 0 && topVal[pos - 1] < val)
+                {
+                    topVal[pos] = topVal[pos - 1];
+                    topIdx[pos] = topIdx[pos - 1];
+                    pos--;
+                }
+                topVal[pos] = val;
+                topIdx[pos] = i;
+            }
+            else if (val > topVal[filled - 1])
+            {
+                var pos = filled - 1;
+                while (pos > 0 && topVal[pos - 1] < val)
+                {
+                    topVal[pos] = topVal[pos - 1];
+                    topIdx[pos] = topIdx[pos - 1];
+                    pos--;
+                }
+                topVal[pos] = val;
+                topIdx[pos] = i;
+            }
+        }
 
-        var tags = new List<AiTag>();
+        var tags = new List<AiTag>(filled);
         var tokenSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         void AddSearchToken(string raw)
@@ -82,14 +108,14 @@ public sealed class AiLabelCatalog
                 tokenSet.Add(norm);
         }
 
-        for (var i = 0; i < indices.Length && tags.Count < limit; i++)
+        for (var i = 0; i < filled; i++)
         {
-            var idx = indices[i];
-            var conf = probs[idx];
+            var idx = topIdx[i];
+            var conf = topVal[i];
             if (i > 0 && conf < threshold)
                 break;
 
-            // Always include top-1 if it's at least half the threshold (so images aren't completely blank).
+            // Include top-1 if it reaches at least 40% of threshold so valid images aren't blank.
             if (i == 0 && conf < threshold * 0.4f)
                 break;
 
@@ -125,13 +151,22 @@ public sealed class AiLabelCatalog
 
         var hasNegative = false;
         var hasOverOne = false;
+        var finiteCount = 0;
+        var anyNonZero = false;
         var sum = 0.0;
         var max = float.NegativeInfinity;
 
         for (var i = 0; i < values.Length; i++)
         {
             var v = values[i];
-            if (float.IsNaN(v) || float.IsInfinity(v)) v = 0f;
+            if (float.IsNaN(v) || float.IsInfinity(v))
+            {
+                result[i] = float.NegativeInfinity;
+                continue;
+            }
+
+            finiteCount++;
+            if (v != 0f) anyNonZero = true;
             if (v < 0f) hasNegative = true;
             if (v > 1.001f) hasOverOne = true;
             if (v > max) max = v;
@@ -139,14 +174,34 @@ public sealed class AiLabelCatalog
             result[i] = v;
         }
 
-        // If already normalized probabilities, return directly.
-        if (!hasNegative && !hasOverOne && sum >= 0.90 && sum <= 1.10)
+        // Degenerate all-NaN / all-zero input yields zeros (never emits a bogus top class).
+        if (finiteCount == 0 || !anyNonZero)
+        {
+            Array.Clear(result);
             return result;
+        }
 
-        // Apply numerically stable softmax.
+        // If already normalized probabilities, return directly (clearing non-finite slots to 0).
+        if (!hasNegative && !hasOverOne && sum >= 0.90 && sum <= 1.10)
+        {
+            for (var i = 0; i < result.Length; i++)
+            {
+                if (float.IsNegativeInfinity(result[i]))
+                    result[i] = 0f;
+            }
+            return result;
+        }
+
+        // Apply numerically stable softmax (non-finite inputs map to exp(-inf) = 0).
         var expSum = 0.0;
         for (var i = 0; i < result.Length; i++)
         {
+            if (float.IsNegativeInfinity(result[i]))
+            {
+                result[i] = 0f;
+                continue;
+            }
+
             var e = Math.Exp(result[i] - max);
             result[i] = (float)e;
             expSum += e;

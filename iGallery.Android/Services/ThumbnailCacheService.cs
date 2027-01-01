@@ -149,7 +149,7 @@ public sealed class ThumbnailCacheService
 
     public async Task<Bitmap?> LoadThumbnailAsync(MediaItem item, int targetSizePx, CancellationToken ct = default)
     {
-        var cacheKey = $"{item.Key}_{targetSizePx}";
+        var cacheKey = $"{item.Key}_{targetSizePx}_{item.SizeBytes}_{item.DateTakenUtc.Ticks}";
         if (_memoryCache.Get(cacheKey) is Bitmap memBmp && !memBmp.IsRecycled)
             return memBmp;
 
@@ -236,6 +236,7 @@ public sealed class ThumbnailCacheService
             {
                 var dropped = _lifoQueue.Last!.Value;
                 _lifoQueue.RemoveLast();
+                _inFlightThumbs.TryRemove(dropped.CacheKey, out _);
                 dropped.Tcs.TrySetResult(null);
             }
 
@@ -570,10 +571,10 @@ public sealed class ThumbnailCacheService
                 }
                 _poolServerSig = sig;
             }
-        }
 
-        if (_idleClients.TryTake(out var pooled))
-            return pooled;
+            if (_idleClients.TryTake(out var pooled))
+                return pooled;
+        }
 
         return RemoteStorageClientFactory.Create(server);
     }
@@ -597,7 +598,23 @@ public sealed class ThumbnailCacheService
     }
 
     private static string GetServerSignature(ServerConfig server) =>
-        $"{server.Protocol}|{server.Host}|{server.Port}|{server.FallbackHost}|{server.FallbackPort}|{server.PreferPrimaryHostOnWifiOnly}|{(RemoteStorageClientFactory.IsWifiConnectedProvider?.Invoke() ?? true)}|{server.Username}|{server.RemoteBasePath}|{server.AcceptUntrustedCertificates}";
+        $"{server.Protocol}|{server.Host}|{server.Port}|{server.FallbackHost}|{server.FallbackPort}|{server.PreferPrimaryHostOnWifiOnly}|{(RemoteStorageClientFactory.IsWifiConnectedProvider?.Invoke() ?? true)}|{server.Username}|{HashKey(server.Password ?? string.Empty)}|{server.TimeoutSeconds}|{server.RemoteBasePath}|{server.AcceptUntrustedCertificates}";
+
+    public void Invalidate(MediaItem item)
+    {
+        if (item is null) return;
+        int[] sizes = [160, 240, 320, 420, 480, 640];
+        foreach (var size in sizes)
+        {
+            var key = $"{item.Key}_{size}_{item.SizeBytes}_{item.DateTakenUtc.Ticks}";
+            _memoryCache.Remove(key);
+            var diskName = $"{HashKey(key)}.jpg";
+            _knownDiskThumbFiles.TryRemove(diskName, out _);
+            var diskPath = System.IO.Path.Combine(_thumbDir, diskName);
+            try { if (File.Exists(diskPath)) File.Delete(diskPath); } catch { }
+        }
+        _fullImageCache.Remove(item.Key);
+    }
 
     private async Task<Bitmap?> FetchRemoteThumbnailInternalAsync(MediaItem item, int targetSizePx)
     {
@@ -819,7 +836,7 @@ public sealed class ThumbnailCacheService
 
     private static Bitmap ApplyExifRotation(Bitmap source, int orientation)
     {
-        var matrix = new Matrix();
+        using var matrix = new Matrix();
         switch (orientation)
         {
             case AndroidExif.OrientationRotate90:
@@ -836,6 +853,14 @@ public sealed class ThumbnailCacheService
                 break;
             case AndroidExif.OrientationFlipVertical:
                 matrix.PostScale(1, -1);
+                break;
+            case AndroidExif.OrientationTranspose:
+                matrix.PostRotate(90);
+                matrix.PostScale(-1, 1);
+                break;
+            case AndroidExif.OrientationTransverse:
+                matrix.PostRotate(270);
+                matrix.PostScale(-1, 1);
                 break;
             default:
                 return source;
@@ -857,6 +882,8 @@ public sealed class ThumbnailCacheService
             Math.Max(1, (int)(source.Width * ratio)),
             Math.Max(1, (int)(source.Height * ratio)),
             true);
+        if (scaled is null)
+            return source;
         if (scaled != source)
             source.Recycle();
         return scaled;
@@ -869,7 +896,7 @@ public sealed class ThumbnailCacheService
         {
             var halfHeight = height / 2;
             var halfWidth = width / 2;
-            while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth)
+            while (halfHeight / inSampleSize >= reqHeight || halfWidth / inSampleSize >= reqWidth)
                 inSampleSize *= 2;
         }
         return inSampleSize;

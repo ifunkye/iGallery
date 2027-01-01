@@ -714,35 +714,66 @@ public sealed class SettingsActivity : AppCompatActivity
                     .SetPositiveButton("Erstellen", async (_, _) =>
                     {
                         var folderName = input.Text?.Trim();
-                        if (string.IsNullOrWhiteSpace(folderName))
-                        {
-                            keepClientAlive = false;
-                            var dirsNow = await client.ListDirectoriesAtPathAsync(currentPath);
-                            RunOnUiThread(() => ShowRemoteDirectoryDialog(client, currentPath, dirsNow));
-                            return;
-                        }
-
-                        var newPath = MediaFileHelper.CombineRemotePath(currentPath, folderName);
                         try
                         {
-                            await client.CreateDirectoryAtPathAsync(newPath);
-                            var nextDirs = await client.ListDirectoriesAtPathAsync(newPath);
-                            RunOnUiThread(() => ShowRemoteDirectoryDialog(client, newPath, nextDirs));
-                        }
-                        catch (Exception ex)
-                        {
+                            if (!string.IsNullOrWhiteSpace(folderName))
+                            {
+                                var newPath = MediaFileHelper.CombineRemotePath(currentPath, folderName);
+                                await client.CreateDirectoryAtPathAsync(newPath);
+                                var nextDirs = await client.ListDirectoriesAtPathAsync(newPath);
+                                RunOnUiThread(() =>
+                                {
+                                    if (!IsFinishing && !IsDestroyed)
+                                        ShowRemoteDirectoryDialog(client, newPath, nextDirs);
+                                });
+                                return;
+                            }
+
                             var dirsNow = await client.ListDirectoriesAtPathAsync(currentPath);
                             RunOnUiThread(() =>
                             {
-                                Toast.MakeText(this, $"Ordner konnte nicht erstellt werden: {ex.Message}", ToastLength.Long)?.Show();
-                                ShowRemoteDirectoryDialog(client, currentPath, dirsNow);
+                                if (!IsFinishing && !IsDestroyed)
+                                    ShowRemoteDirectoryDialog(client, currentPath, dirsNow);
                             });
+                        }
+                        catch (Exception ex)
+                        {
+                            try
+                            {
+                                var dirsNow = await client.ListDirectoriesAtPathAsync(currentPath);
+                                RunOnUiThread(() =>
+                                {
+                                    if (IsFinishing || IsDestroyed) return;
+                                    Toast.MakeText(this, $"Ordner-Fehler: {ex.Message}", ToastLength.Long)?.Show();
+                                    ShowRemoteDirectoryDialog(client, currentPath, dirsNow);
+                                });
+                            }
+                            catch
+                            {
+                                RunOnUiThread(() =>
+                                {
+                                    if (!IsFinishing && !IsDestroyed)
+                                        Toast.MakeText(this, $"Ordner-Fehler: {ex.Message}", ToastLength.Long)?.Show();
+                                });
+                                try { await client.DisposeAsync(); } catch { }
+                            }
                         }
                     })
                     .SetNegativeButton("Abbrechen", async (_, _) =>
                     {
-                        var dirsNow = await client.ListDirectoriesAtPathAsync(currentPath);
-                        RunOnUiThread(() => ShowRemoteDirectoryDialog(client, currentPath, dirsNow));
+                        try
+                        {
+                            var dirsNow = await client.ListDirectoriesAtPathAsync(currentPath);
+                            RunOnUiThread(() =>
+                            {
+                                if (!IsFinishing && !IsDestroyed)
+                                    ShowRemoteDirectoryDialog(client, currentPath, dirsNow);
+                            });
+                        }
+                        catch
+                        {
+                            try { await client.DisposeAsync(); } catch { }
+                        }
                     })
                     .Show();
             };

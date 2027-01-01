@@ -1,3 +1,4 @@
+using System.Text;
 using iGallery.Core.Models;
 
 namespace iGallery.Core.Services;
@@ -6,27 +7,29 @@ public static class MediaFileHelper
 {
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp", ".dng", ".avif"
+        ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp", ".dng", ".avif", ".tif", ".tiff"
     };
 
     private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp4", ".mkv", ".mov", ".webm", ".3gp", ".avi", ".m4v"
+        ".mp4", ".mkv", ".mov", ".webm", ".3gp", ".avi", ".m4v", ".ts", ".m2ts", ".mpg", ".mpeg", ".wmv"
     };
 
-    public static bool IsImageExtension(string fileName)
+    public static bool IsImageExtension(string? fileName)
     {
+        if (string.IsNullOrWhiteSpace(fileName)) return false;
         var ext = Path.GetExtension(fileName);
         return !string.IsNullOrEmpty(ext) && ImageExtensions.Contains(ext);
     }
 
-    public static bool IsVideoExtension(string fileName)
+    public static bool IsVideoExtension(string? fileName)
     {
+        if (string.IsNullOrWhiteSpace(fileName)) return false;
         var ext = Path.GetExtension(fileName);
         return !string.IsNullOrEmpty(ext) && VideoExtensions.Contains(ext);
     }
 
-    public static bool TryGetMediaType(string fileName, out MediaType mediaType)
+    public static bool TryGetMediaType(string? fileName, out MediaType mediaType)
     {
         if (IsImageExtension(fileName))
         {
@@ -42,12 +45,15 @@ public static class MediaFileHelper
         return false;
     }
 
-    public static string GetMimeType(string fileName)
+    public static string GetMimeType(string? fileName)
     {
+        if (string.IsNullOrWhiteSpace(fileName))
+            return "application/octet-stream";
+
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
         return ext switch
         {
-            ".jpg" or ".jpeg" => "image/jpeg",
+            ".jpg" or ".jpeg" or ".jfif" => "image/jpeg",
             ".png" => "image/png",
             ".webp" => "image/webp",
             ".heic" => "image/heic",
@@ -56,12 +62,16 @@ public static class MediaFileHelper
             ".bmp" => "image/bmp",
             ".dng" => "image/x-adobe-dng",
             ".avif" => "image/avif",
+            ".tif" or ".tiff" => "image/tiff",
             ".mp4" or ".m4v" => "video/mp4",
             ".mkv" => "video/x-matroska",
             ".mov" => "video/quicktime",
             ".webm" => "video/webm",
             ".3gp" => "video/3gpp",
             ".avi" => "video/x-msvideo",
+            ".ts" or ".m2ts" => "video/mp2t",
+            ".mpg" or ".mpeg" => "video/mpeg",
+            ".wmv" => "video/x-ms-wmv",
             _ => "application/octet-stream"
         };
     }
@@ -71,10 +81,10 @@ public static class MediaFileHelper
         "Pictures", "DCIM", "Movies", "Download", "Downloads"
     };
 
-    public static string BuildMediaKey(string directoryName, string fileName)
+    public static string BuildMediaKey(string? directoryName, string? fileName)
     {
-        var dir = NormalizeHierarchicalPath(directoryName, null).Normalize(System.Text.NormalizationForm.FormC);
-        var file = fileName.Trim().Normalize(System.Text.NormalizationForm.FormC);
+        var dir = NormalizeHierarchicalPath(directoryName, null).Normalize(NormalizationForm.FormC);
+        var file = (fileName ?? string.Empty).Trim().Normalize(NormalizationForm.FormC);
         return $"{dir}/{file}".ToLowerInvariant();
     }
 
@@ -84,7 +94,7 @@ public static class MediaFileHelper
             return "Unbekannt";
 
         var cleaned = directoryName.Trim()
-            .Normalize(System.Text.NormalizationForm.FormC)
+            .Normalize(NormalizationForm.FormC)
             .Replace('\\', '_')
             .Replace('/', '_')
             .Replace(":", "_");
@@ -98,7 +108,7 @@ public static class MediaFileHelper
             return false;
 
         var segments = rawRelativePath.Trim()
-            .Normalize(System.Text.NormalizationForm.FormC)
+            .Normalize(NormalizationForm.FormC)
             .Replace('\\', '/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(s => s is not "." and not "..")
@@ -107,11 +117,13 @@ public static class MediaFileHelper
         if (segments.Length == 0)
             return false;
 
-        // Exclude files sitting directly in Android/, Android/media/, or Android/media/<app-name>/
-        // (i.e. with no media subfolder inside <app-name>).
+        // Exclude Android/data, Android/obb, and files sitting directly in Android/, Android/media/, or Android/media/<app-name>/.
         if (segments[0].Equals("Android", StringComparison.OrdinalIgnoreCase))
         {
             if (segments.Length == 1)
+                return true;
+            if (segments[1].Equals("data", StringComparison.OrdinalIgnoreCase) ||
+                segments[1].Equals("obb", StringComparison.OrdinalIgnoreCase))
                 return true;
             if (segments[1].Equals("media", StringComparison.OrdinalIgnoreCase) && segments.Length <= 3)
                 return true;
@@ -127,7 +139,7 @@ public static class MediaFileHelper
             return "Unbekannt";
 
         var segments = raw.Trim()
-            .Normalize(System.Text.NormalizationForm.FormC)
+            .Normalize(NormalizationForm.FormC)
             .Replace('\\', '/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(s => s is not "." and not "..")
@@ -136,7 +148,6 @@ public static class MediaFileHelper
         if (segments.Count == 0)
             return string.IsNullOrWhiteSpace(fallbackBucket) ? "Unbekannt" : NormalizeDirectoryName(fallbackBucket);
 
-        // Strip Android/media/<app-name>/ so only the media folders inside <app-name> appear.
         if (segments.Count >= 4 &&
             segments[0].Equals("Android", StringComparison.OrdinalIgnoreCase) &&
             segments[1].Equals("media", StringComparison.OrdinalIgnoreCase))
@@ -148,8 +159,6 @@ public static class MediaFileHelper
             segments.RemoveAt(0);
         }
 
-        // Strip WhatsApp/Media/ (e.g. from Android/media/com.whatsapp/WhatsApp/Media/<subfolder>)
-        // so WhatsApp Media subdirectories appear directly at top level.
         if (segments.Count >= 3 &&
             segments[0].Equals("WhatsApp", StringComparison.OrdinalIgnoreCase) &&
             segments[1].Equals("Media", StringComparison.OrdinalIgnoreCase))
@@ -179,15 +188,16 @@ public static class MediaFileHelper
         if (string.IsNullOrWhiteSpace(basePath))
             return "/";
 
-        var normalized = basePath.Trim().Replace('\\', '/');
-        if (!normalized.StartsWith('/'))
-            normalized = "/" + normalized;
+        var segments = basePath.Trim()
+            .Replace('\\', '/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(s => s is not "." and not "..")
+            .ToList();
 
-        normalized = normalized.TrimEnd('/');
-        return string.IsNullOrEmpty(normalized) ? "/" : normalized;
+        return segments.Count == 0 ? "/" : "/" + string.Join("/", segments);
     }
 
-    public static string CombineRemotePath(params string[] segments)
+    public static string CombineRemotePath(params string?[] segments)
     {
         var parts = new List<string>();
         foreach (var raw in segments)
@@ -196,7 +206,8 @@ public static class MediaFileHelper
                 continue;
 
             var split = raw.Replace('\\', '/')
-                .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(s => s is not "." and not "..");
             parts.AddRange(split);
         }
 
@@ -221,7 +232,7 @@ public static class MediaFileHelper
             : inputPath.Trim();
 
         var segments = raw
-            .Normalize(System.Text.NormalizationForm.FormC)
+            .Normalize(NormalizationForm.FormC)
             .Replace('\\', '/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(s => s is not "." and not "..")
@@ -235,7 +246,6 @@ public static class MediaFileHelper
             return $"{defaultRoot}/{fb}/";
         }
 
-        // Map "Downloads" alias to canonical Android "Download" root.
         if (segments[0].Equals("Downloads", StringComparison.OrdinalIgnoreCase))
             segments[0] = "Download";
 
@@ -246,14 +256,11 @@ public static class MediaFileHelper
         return string.Join("/", segments) + "/";
     }
 
-    public static string CombineLocalRelativePath(string baseRelativePath, string? subPath)
+    public static string CombineLocalRelativePath(string? baseRelativePath, string? subPath)
     {
-        var cleanBase = baseRelativePath.Trim().Replace('\\', '/').TrimEnd('/');
-        if (string.IsNullOrWhiteSpace(subPath))
-            return string.IsNullOrWhiteSpace(cleanBase) ? "Pictures/" : cleanBase + "/";
-
-        var subSegments = subPath.Trim()
-            .Normalize(System.Text.NormalizationForm.FormC)
+        var baseSegments = (baseRelativePath ?? string.Empty)
+            .Trim()
+            .Normalize(NormalizationForm.FormC)
             .Replace('\\', '/')
             .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(s => s is not "." and not "..")
@@ -261,16 +268,21 @@ public static class MediaFileHelper
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .ToList();
 
-        if (subSegments.Count == 0)
-            return string.IsNullOrWhiteSpace(cleanBase) ? "Pictures/" : cleanBase + "/";
+        var subSegments = (subPath ?? string.Empty)
+            .Trim()
+            .Normalize(NormalizationForm.FormC)
+            .Replace('\\', '/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(s => s is not "." and not "..")
+            .Select(s => s.Replace(":", "_"))
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
 
-        var combined = string.IsNullOrWhiteSpace(cleanBase)
-            ? string.Join("/", subSegments)
-            : $"{cleanBase}/{string.Join("/", subSegments)}";
-        return combined + "/";
+        baseSegments.AddRange(subSegments);
+        return baseSegments.Count == 0 ? "Pictures/" : string.Join("/", baseSegments) + "/";
     }
 
-    public static bool IsHiddenFolder(string directoryName) =>
+    public static bool IsHiddenFolder(string? directoryName) =>
         !string.IsNullOrEmpty(directoryName) && directoryName.StartsWith('.');
 
     public static string FormatBytes(long bytes)
@@ -304,7 +316,7 @@ public static class MediaFileHelper
         var baseName = Path.GetFileNameWithoutExtension(originalFileName);
         var ext = Path.GetExtension(originalFileName);
         if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
-        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
         return $"{baseName}_{suffix}_{stamp}{ext}";
     }
 }

@@ -11,7 +11,7 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="200dp">
+        android:layout_height="196dp">
 
         <ImageView
             android:id="@+id/imgCover"
@@ -33,11 +33,11 @@
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="110dp"
+            android:layout_height="112dp"
             android:layout_gravity="bottom"
             android:background="@drawable/bg_card_scrim" />
 
-        <!-- Top Status Icons (no text) -->
+        <!-- Top Status Icons -->
         <LinearLayout
             android:id="@+id/badgePill"
             android:layout_width="wrap_content"
@@ -47,15 +47,17 @@
             android:background="@drawable/bg_badge_pill"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="7dp"
-            android:paddingEnd="7dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
 
             <ImageView
                 android:id="@+id/imgBadgeLocal"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
                 android:src="@drawable/ic_phone_local"
                 android:contentDescription="Lokal"
                 android:visibility="gone" />
@@ -64,7 +66,8 @@
                 android:id="@+id/imgBadgeSynced"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
                 android:src="@drawable/ic_cloud_done"
                 android:contentDescription="Gesichert"
                 android:visibility="gone" />
@@ -73,30 +76,43 @@
                 android:id="@+id/imgBadgeRemote"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
                 android:src="@drawable/ic_cloud_only"
                 android:contentDescription="Server"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/imgBadgeAutoSync"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
+                android:src="@drawable/ic_refresh"
+                app:tint="@color/accent_auto_sync"
+                android:contentDescription="Auto-Sicherung aktiv"
                 android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/imgBadgeUploading"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
                 android:src="@drawable/ic_cloud_upload"
-                android:tint="@color/accent_warning"
+                app:tint="@color/accent_warning"
                 android:contentDescription="Wird hochgeladen"
                 android:visibility="gone" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnMore"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:layout_gravity="top|end"
-            android:layout_margin="8dp"
+            android:layout_margin="6dp"
             android:background="@drawable/bg_badge_circle"
-            android:padding="6dp"
+            android:padding="9dp"
             android:src="@drawable/ic_more_vert"
             android:contentDescription="Ordneroptionen" />
 
@@ -125,6 +141,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="124 Elemente · 30.12.2026"
                 android:textColor="@color/text_secondary"
@@ -136,13 +153,13 @@
             android:id="@+id/selectionOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#667C9BFF"
+            android:background="@drawable/bg_selection_border"
             android:visibility="gone" />
 
         <ImageView
             android:id="@+id/imgSelectedCheck"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_badge_circle"
             android:padding="5dp"

@@ -116,7 +116,7 @@ public static class UiHelpers
 
     public static void StartUploadPulseAnimation(View view)
     {
-        if (view.Tag is AnimatorSet)
+        if (view.GetTag(Resource.Id.imgUploadAnim) is AnimatorSet)
             return;
 
         var alpha = ObjectAnimator.OfFloat(view, "alpha", 1f, 0.3f, 1f)!;
@@ -131,16 +131,16 @@ public static class UiHelpers
         var set = new AnimatorSet();
         set.PlayTogether(alpha, translateY);
         set.Start();
-        view.Tag = set;
+        view.SetTag(Resource.Id.imgUploadAnim, set);
     }
 
     public static void StopUploadPulseAnimation(View view)
     {
-        if (view.Tag is AnimatorSet set)
+        if (view.GetTag(Resource.Id.imgUploadAnim) is AnimatorSet set)
         {
             set.Cancel();
             set.Dispose();
-            view.Tag = null;
+            view.SetTag(Resource.Id.imgUploadAnim, null);
         }
         view.Alpha = 1f;
         view.TranslationY = 0f;
@@ -307,18 +307,20 @@ public static class UiHelpers
                 progress,
                 cts.Token);
 
-            foreach (var item in localItems.Where(i => !string.IsNullOrWhiteSpace(i.RemotePath)))
-            {
-                state.UpsertRemoteFile(new RemoteFileInfo
+            var uploadedInfos = localItems
+                .Where(i => !string.IsNullOrWhiteSpace(i.RemotePath) && i.HasRemoteCopy)
+                .Select(i => new RemoteFileInfo
                 {
-                    DirectoryName = item.DirectoryName,
-                    FileName = item.FileName,
-                    RemotePath = item.RemotePath!,
-                    SizeBytes = item.SizeBytes,
-                    LastModifiedUtc = item.DateTakenUtc,
-                    MediaType = item.MediaType
-                });
-            }
+                    DirectoryName = i.DirectoryName,
+                    FileName = i.FileName,
+                    RemotePath = i.RemotePath!,
+                    SizeBytes = i.SizeBytes,
+                    LastModifiedUtc = i.DateTakenUtc,
+                    MediaType = i.MediaType
+                })
+                .ToList();
+            if (uploadedInfos.Count > 0)
+                state.UpsertRemoteFiles(uploadedInfos);
 
             var directlyDeleted = localItems
                 .Where(i => i.LocationState == MediaLocationState.RemoteOnly)
@@ -328,15 +330,19 @@ public static class UiHelpers
         }
         catch (OperationCanceledException)
         {
-            Toast.MakeText(activity, "Upload abgebrochen.", ToastLength.Short)?.Show();
+            if (!activity.IsFinishing && !activity.IsDestroyed)
+                Toast.MakeText(activity, "Upload abgebrochen.", ToastLength.Short)?.Show();
         }
         catch (Exception ex)
         {
-            new MaterialAlertDialogBuilder(activity)
-                .SetTitle("Upload-Fehler")
-                .SetMessage(ex.Message)
-                .SetPositiveButton("OK", (s, e) => { })
-                .Show();
+            if (!activity.IsFinishing && !activity.IsDestroyed)
+            {
+                new MaterialAlertDialogBuilder(activity)
+                    .SetTitle("Upload-Fehler")
+                    .SetMessage(ex.Message)
+                    .SetPositiveButton("OK", (s, e) => { })
+                    .Show();
+            }
         }
         finally
         {

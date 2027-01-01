@@ -119,4 +119,29 @@ public sealed class AiSearchAndLabelCatalogTests
         Assert.Equal(orig.AiMinConfidence, copy.AiMinConfidence);
         Assert.Equal(orig.AiMaxTagsPerMedia, copy.AiMaxTagsPerMedia);
     }
+
+    [Theory]
+    [InlineData("katze", "katzen")]
+    [InlineData("blume", "blumen")]
+    [InlineData("pflanze", "pflanzen")]
+    [InlineData("baeren", "bär")]
+    [InlineData("voegel", "vögel")]
+    [InlineData("u\u0308bung", "übung")]
+    public void NormalizeToken_MatchesGermanPluralsAndNfdUmlauts(string a, string b)
+    {
+        Assert.Equal(AiSearchService.NormalizeToken(a), AiSearchService.NormalizeToken(b));
+    }
+
+    [Fact]
+    public void EnsureProbabilities_HandlesNaNAndAllZerosSafely()
+    {
+        float[] withNaN = [-8f, -5f, float.NaN, 2f];
+        var probs = AiLabelCatalog.EnsureProbabilities(withNaN);
+        Assert.Equal(0f, probs[2]);
+        Assert.True(probs[3] > 0.9f);
+
+        float[] allZero = [0f, 0f, 0f];
+        var zeroProbs = AiLabelCatalog.EnsureProbabilities(allZero);
+        Assert.All(zeroProbs, p => Assert.Equal(0f, p));
+    }
 }

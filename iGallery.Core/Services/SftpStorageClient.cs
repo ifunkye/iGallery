@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using iGallery.Core.Models;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -6,12 +7,13 @@ namespace iGallery.Core.Services;
 
 public sealed class SftpStorageClient : IRemoteStorageClient
 {
-    private readonly SemaphoreSlim _connLock = new(1, 1);
+    private readonly SemaphoreSlim _opLock = new(1, 1);
     private readonly Func<bool>? _isWifiConnectedProvider;
     private SftpClient? _client;
     private string _activeHost = string.Empty;
     private int _activePort;
     private bool _usedFallback;
+    private bool _disposed;
 
     public ServerConfig Config { get; }
 
@@ -21,76 +23,127 @@ public sealed class SftpStorageClient : IRemoteStorageClient
         _isWifiConnectedProvider = isWifiConnectedProvider;
     }
 
-    private async Task<SftpClient> GetConnectedClientAsync(CancellationToken ct)
+    private async Task<SftpClient> EnsureConnectedLockedAsync(CancellationToken ct)
     {
-        await _connLock.WaitAsync(ct).ConfigureAwait(false);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var isWifiConnected = _isWifiConnectedProvider?.Invoke() ?? true;
+        var shouldSwitchToFallback = Config.PreferPrimaryHostOnWifiOnly && !isWifiConnected && !_usedFallback;
+        var shouldSwitchBackToPrimary = Config.PreferPrimaryHostOnWifiOnly && isWifiConnected && _usedFallback &&
+                                        !string.IsNullOrWhiteSpace(Config.Host);
+
+        if (_client is { IsConnected: true } && !shouldSwitchToFallback && !shouldSwitchBackToPrimary)
+            return _client;
+
+        DisposeClientInternal();
+
+        var endpoints = Config.GetConnectionEndpoints(isWifiConnected);
+        if (endpoints.Count == 0)
+            throw new InvalidOperationException("Primärer Host ist auf WLAN beschränkt und es ist kein Ausweich-Host konfiguriert.");
+
+        Exception? lastEx = null;
+        foreach (var (host, port, isFallback) in endpoints)
+        {
+            SftpClient? candidate = null;
+            try
+            {
+                var authMethods = new List<AuthenticationMethod>
+                {
+                    new PasswordAuthenticationMethod(Config.Username, Config.Password)
+                };
+                var kiAuth = new KeyboardInteractiveAuthenticationMethod(Config.Username);
+                kiAuth.AuthenticationPrompt += (_, args) =>
+                {
+                    foreach (var prompt in args.Prompts)
+                        prompt.Response = Config.Password;
+                };
+                authMethods.Add(kiAuth);
+
+                var connInfo = new ConnectionInfo(host, port, Config.Username, authMethods.ToArray())
+                {
+                    Timeout = TimeSpan.FromSeconds(Math.Clamp(Config.TimeoutSeconds, 5, 120))
+                };
+
+                candidate = new SftpClient(connInfo)
+                {
+                    OperationTimeout = TimeSpan.FromSeconds(Math.Clamp(Config.TimeoutSeconds * 3, 30, 300)),
+                    KeepAliveInterval = TimeSpan.FromSeconds(30)
+                };
+
+                await candidate.ConnectAsync(ct).ConfigureAwait(false);
+                _client = candidate;
+                _activeHost = host;
+                _activePort = port;
+                _usedFallback = isFallback;
+                return candidate;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                lastEx = ex;
+                SafeDisposeClient(candidate);
+            }
+            catch
+            {
+                SafeDisposeClient(candidate);
+                throw;
+            }
+        }
+
+        throw lastEx ?? new InvalidOperationException("Es konnte keine SFTP-Verbindung hergestellt werden.");
+    }
+
+    private async Task<T> RunWithRetryAsync<T>(Func<SftpClient, CancellationToken, Task<T>> action, CancellationToken ct)
+    {
+        await _opLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var isWifiConnected = _isWifiConnectedProvider?.Invoke() ?? true;
-            if (_client is { IsConnected: true } && !(Config.PreferPrimaryHostOnWifiOnly && !isWifiConnected && !_usedFallback))
-                return _client;
-
-            DisposeClientInternal();
-
-            var endpoints = Config.GetConnectionEndpoints(isWifiConnected);
-            if (endpoints.Count == 0)
-                throw new InvalidOperationException("Primärer Host ist auf WLAN beschränkt und es ist kein Ausweich-Host konfiguriert.");
-
-            Exception? lastEx = null;
-            foreach (var (host, port, isFallback) in endpoints)
+            for (var attempt = 0; attempt < 2; attempt++)
             {
+                var client = await EnsureConnectedLockedAsync(ct).ConfigureAwait(false);
                 try
                 {
-                    var authMethod = new PasswordAuthenticationMethod(Config.Username, Config.Password);
-                    var connInfo = new ConnectionInfo(host, port, Config.Username, authMethod)
-                    {
-                        Timeout = TimeSpan.FromSeconds(Math.Clamp(Config.TimeoutSeconds, 5, 120))
-                    };
-
-                    var client = new SftpClient(connInfo)
-                    {
-                        OperationTimeout = TimeSpan.FromSeconds(Math.Clamp(Config.TimeoutSeconds * 3, 30, 300))
-                    };
-
-                    await client.ConnectAsync(ct).ConfigureAwait(false);
-                    _client = client;
-                    _activeHost = host;
-                    _activePort = port;
-                    _usedFallback = isFallback;
-                    return client;
+                    return await action(client, ct).ConfigureAwait(false);
                 }
-                catch (Exception ex) when (!ct.IsCancellationRequested)
+                catch (Exception ex) when (attempt == 0 && !ct.IsCancellationRequested && IsTransientConnectionException(ex))
                 {
-                    lastEx = ex;
                     DisposeClientInternal();
                 }
             }
 
-            throw lastEx ?? new InvalidOperationException("Es konnte keine SFTP-Verbindung hergestellt werden.");
+            throw new InvalidOperationException("SFTP-Verbindung wurde unterbrochen.");
         }
         finally
         {
-            _connLock.Release();
+            _opLock.Release();
         }
     }
+
+    private static bool IsTransientConnectionException(Exception ex) =>
+        ex is SshConnectionException or SocketException or IOException or ObjectDisposedException;
 
     public async Task<(bool Success, string Message)> TestConnectionAsync(CancellationToken ct = default)
     {
         try
         {
-            var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
-            var basePath = MediaFileHelper.NormalizeRemoteBasePath(Config.RemoteBasePath);
-            var hostNote = _usedFallback ? $"{_activeHost}:{_activePort} (Ausweich-Host)" : $"{_activeHost}:{_activePort}";
-
-            var exists = await Task.Run(() => client.Exists(basePath), ct).ConfigureAwait(false);
-            if (exists)
+            return await RunWithRetryAsync(async (client, token) =>
             {
-                var entries = await Task.Run(() => client.ListDirectory(basePath).ToList(), ct).ConfigureAwait(false);
-                var dirCount = entries.Count(e => e.IsDirectory && e.Name is not "." and not "..");
-                return (true, $"SFTP verbunden ({hostNote}). Hauptverzeichnis '{basePath}' erreichbar ({dirCount} Unterordner).");
-            }
+                var basePath = MediaFileHelper.NormalizeRemoteBasePath(Config.RemoteBasePath);
+                var hostNote = _usedFallback ? $"{_activeHost}:{_activePort} (Ausweich-Host)" : $"{_activeHost}:{_activePort}";
 
-            return (true, $"SFTP verbunden ({hostNote}). Du kannst jetzt ein Hauptverzeichnis auswählen oder '{basePath}' beim ersten Upload automatisch anlegen lassen.");
+                var exists = await Task.Run(() => client.Exists(basePath), token).ConfigureAwait(false);
+                if (exists)
+                {
+                    var entries = await Task.Run(() => client.ListDirectory(basePath).ToList(), token).ConfigureAwait(false);
+                    var dirCount = entries.Count(e => e.IsDirectory && !e.IsSymbolicLink && e.Name is not "." and not "..");
+                    return (true, $"SFTP verbunden ({hostNote}). Hauptverzeichnis '{basePath}' erreichbar ({dirCount} Unterordner).");
+                }
+
+                return (true, $"SFTP verbunden ({hostNote}). Du kannst jetzt ein Hauptverzeichnis auswählen oder '{basePath}' beim ersten Upload automatisch anlegen lassen.");
+            }, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return (false, "SFTP-Verbindungstest abgebrochen.");
         }
         catch (Exception ex)
         {
@@ -104,133 +157,147 @@ public sealed class SftpStorageClient : IRemoteStorageClient
         return ListDirectoriesAtPathAsync(basePath, ct);
     }
 
-    public async Task<IReadOnlyList<RemoteDirectoryInfo>> ListDirectoriesAtPathAsync(string remotePath, CancellationToken ct = default)
+    public Task<IReadOnlyList<RemoteDirectoryInfo>> ListDirectoriesAtPathAsync(string remotePath, CancellationToken ct = default)
     {
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
         var normalized = MediaFileHelper.NormalizeRemoteBasePath(remotePath);
-
-        return await Task.Run(() =>
-        {
-            if (!client.Exists(normalized))
-                return (IReadOnlyList<RemoteDirectoryInfo>)Array.Empty<RemoteDirectoryInfo>();
-
-            var result = new List<RemoteDirectoryInfo>();
-            foreach (var entry in client.ListDirectory(normalized))
+        return RunWithRetryAsync(async (client, token) =>
+            await Task.Run(() =>
             {
-                ct.ThrowIfCancellationRequested();
-                if (!entry.IsDirectory || entry.Name is "." or "..")
-                    continue;
+                if (!client.Exists(normalized))
+                    return (IReadOnlyList<RemoteDirectoryInfo>)Array.Empty<RemoteDirectoryInfo>();
 
-                result.Add(new RemoteDirectoryInfo
+                var result = new List<RemoteDirectoryInfo>();
+                foreach (var entry in client.ListDirectory(normalized))
                 {
-                    Name = entry.Name,
-                    RemotePath = MediaFileHelper.CombineRemotePath(normalized, entry.Name),
-                    LastModifiedUtc = entry.LastWriteTimeUtc
-                });
-            }
+                    token.ThrowIfCancellationRequested();
+                    if (!entry.IsDirectory || entry.IsSymbolicLink || entry.Name is "." or "..")
+                        continue;
 
-            return (IReadOnlyList<RemoteDirectoryInfo>)result
-                .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }, ct).ConfigureAwait(false);
+                    result.Add(new RemoteDirectoryInfo
+                    {
+                        Name = entry.Name,
+                        RemotePath = MediaFileHelper.CombineRemotePath(normalized, entry.Name),
+                        LastModifiedUtc = entry.LastWriteTimeUtc
+                    });
+                }
+
+                return (IReadOnlyList<RemoteDirectoryInfo>)result
+                    .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }, token).ConfigureAwait(false), ct);
     }
 
-    public async Task CreateDirectoryAtPathAsync(string remotePath, CancellationToken ct = default)
+    public Task CreateDirectoryAtPathAsync(string remotePath, CancellationToken ct = default)
     {
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
         var normalized = MediaFileHelper.NormalizeRemoteBasePath(remotePath);
-        await Task.Run(() => EnsureDirectoryExists(client, normalized), ct).ConfigureAwait(false);
+        return RunWithRetryAsync(async (client, token) =>
+        {
+            await Task.Run(() => EnsureDirectoryExists(client, normalized), token).ConfigureAwait(false);
+            return true;
+        }, ct);
     }
 
-    public async Task<IReadOnlyList<RemoteFileInfo>> ListFilesAsync(string directoryName, CancellationToken ct = default)
+    public Task<IReadOnlyList<RemoteFileInfo>> ListFilesAsync(string directoryName, CancellationToken ct = default)
     {
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
         var basePath = MediaFileHelper.NormalizeRemoteBasePath(Config.RemoteBasePath);
         var folderPath = MediaFileHelper.NormalizeHierarchicalPath(directoryName, null);
         var dirPath = MediaFileHelper.CombineRemotePath(basePath, folderPath);
 
-        return await Task.Run(() =>
-        {
-            if (!client.Exists(dirPath))
-                return (IReadOnlyList<RemoteFileInfo>)Array.Empty<RemoteFileInfo>();
-
-            var files = new List<RemoteFileInfo>();
-            foreach (var entry in client.ListDirectory(dirPath))
+        return RunWithRetryAsync(async (client, token) =>
+            await Task.Run(() =>
             {
-                ct.ThrowIfCancellationRequested();
-                if (entry.IsDirectory || entry.Name is "." or "..")
-                    continue;
+                if (!client.Exists(dirPath))
+                    return (IReadOnlyList<RemoteFileInfo>)Array.Empty<RemoteFileInfo>();
 
-                if (!MediaFileHelper.TryGetMediaType(entry.Name, out var mediaType))
-                    continue;
-
-                files.Add(new RemoteFileInfo
+                var files = new List<RemoteFileInfo>();
+                foreach (var entry in client.ListDirectory(dirPath))
                 {
-                    DirectoryName = folderPath,
-                    FileName = entry.Name,
-                    RemotePath = MediaFileHelper.CombineRemotePath(dirPath, entry.Name),
-                    SizeBytes = entry.Length,
-                    LastModifiedUtc = entry.LastWriteTimeUtc,
-                    MediaType = mediaType
-                });
-            }
-
-            return (IReadOnlyList<RemoteFileInfo>)files;
-        }, ct).ConfigureAwait(false);
-    }
-
-    public async Task<Dictionary<string, List<RemoteFileInfo>>> ListAllMediaByDirectoryAsync(CancellationToken ct = default)
-    {
-        var result = new Dictionary<string, List<RemoteFileInfo>>(StringComparer.OrdinalIgnoreCase);
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
-        var basePath = MediaFileHelper.NormalizeRemoteBasePath(Config.RemoteBasePath);
-
-        await Task.Run(() =>
-        {
-            if (!client.Exists(basePath))
-                return;
-
-            void Walk(string fullRemoteDir, string relativeDir, int depth)
-            {
-                if (depth > 5) return;
-                ct.ThrowIfCancellationRequested();
-
-                foreach (var entry in client.ListDirectory(fullRemoteDir))
-                {
-                    ct.ThrowIfCancellationRequested();
-                    if (entry.Name is "." or "..")
+                    token.ThrowIfCancellationRequested();
+                    if (entry.IsDirectory || entry.IsSymbolicLink || entry.Name is "." or "..")
                         continue;
 
-                    var entryFull = MediaFileHelper.CombineRemotePath(fullRemoteDir, entry.Name);
-                    if (entry.IsDirectory)
+                    if (!MediaFileHelper.TryGetMediaType(entry.Name, out var mediaType))
+                        continue;
+
+                    files.Add(new RemoteFileInfo
                     {
-                        var childRel = string.IsNullOrEmpty(relativeDir) ? entry.Name : $"{relativeDir}/{entry.Name}";
-                        Walk(entryFull, childRel, depth + 1);
+                        DirectoryName = folderPath,
+                        FileName = entry.Name,
+                        RemotePath = MediaFileHelper.CombineRemotePath(dirPath, entry.Name),
+                        SizeBytes = entry.Length,
+                        LastModifiedUtc = entry.LastWriteTimeUtc,
+                        MediaType = mediaType
+                    });
+                }
+
+                return (IReadOnlyList<RemoteFileInfo>)files;
+            }, token).ConfigureAwait(false), ct);
+    }
+
+    public Task<Dictionary<string, List<RemoteFileInfo>>> ListAllMediaByDirectoryAsync(CancellationToken ct = default)
+    {
+        var basePath = MediaFileHelper.NormalizeRemoteBasePath(Config.RemoteBasePath);
+        return RunWithRetryAsync(async (client, token) =>
+        {
+            var result = new Dictionary<string, List<RemoteFileInfo>>(StringComparer.OrdinalIgnoreCase);
+            await Task.Run(() =>
+            {
+                if (!client.Exists(basePath))
+                    return;
+
+                void Walk(string fullRemoteDir, string relativeDir, int depth)
+                {
+                    if (depth > 8) return;
+                    token.ThrowIfCancellationRequested();
+
+                    IEnumerable<Renci.SshNet.Sftp.ISftpFile> entries;
+                    try
+                    {
+                        entries = client.ListDirectory(fullRemoteDir);
                     }
-                    else if (!string.IsNullOrEmpty(relativeDir) && MediaFileHelper.TryGetMediaType(entry.Name, out var mediaType))
+                    catch (Exception ex) when (ex is SftpPermissionDeniedException or SftpPathNotFoundException)
                     {
-                        if (!result.TryGetValue(relativeDir, out var list))
+                        return;
+                    }
+
+                    foreach (var entry in entries)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (entry.Name is "." or ".." || entry.IsSymbolicLink)
+                            continue;
+
+                        var entryFull = MediaFileHelper.CombineRemotePath(fullRemoteDir, entry.Name);
+                        if (entry.IsDirectory)
                         {
-                            list = new List<RemoteFileInfo>();
-                            result[relativeDir] = list;
+                            var childRel = string.IsNullOrEmpty(relativeDir) ? entry.Name : $"{relativeDir}/{entry.Name}";
+                            Walk(entryFull, childRel, depth + 1);
                         }
-                        list.Add(new RemoteFileInfo
+                        else if (MediaFileHelper.TryGetMediaType(entry.Name, out var mediaType))
                         {
-                            DirectoryName = relativeDir,
-                            FileName = entry.Name,
-                            RemotePath = entryFull,
-                            SizeBytes = entry.Length,
-                            LastModifiedUtc = entry.LastWriteTimeUtc,
-                            MediaType = mediaType
-                        });
+                            var dirKey = string.IsNullOrEmpty(relativeDir) ? MediaFileHelper.GetLeafFolderName(basePath) : relativeDir;
+                            if (string.IsNullOrWhiteSpace(dirKey) || dirKey == "/") dirKey = "Server";
+                            if (!result.TryGetValue(dirKey, out var list))
+                            {
+                                list = new List<RemoteFileInfo>();
+                                result[dirKey] = list;
+                            }
+                            list.Add(new RemoteFileInfo
+                            {
+                                DirectoryName = dirKey,
+                                FileName = entry.Name,
+                                RemotePath = entryFull,
+                                SizeBytes = entry.Length,
+                                LastModifiedUtc = entry.LastWriteTimeUtc,
+                                MediaType = mediaType
+                            });
+                        }
                     }
                 }
-            }
 
-            Walk(basePath, string.Empty, 0);
-        }, ct).ConfigureAwait(false);
-
-        return result;
+                Walk(basePath, string.Empty, 0);
+            }, token).ConfigureAwait(false);
+            return result;
+        }, ct);
     }
 
     public async Task<UploadResult> UploadFileAsync(
@@ -245,33 +312,91 @@ public sealed class SftpStorageClient : IRemoteStorageClient
         var basePath = MediaFileHelper.NormalizeRemoteBasePath(Config.RemoteBasePath);
         var dirPath = MediaFileHelper.CombineRemotePath(basePath, folderPath);
         var remotePath = MediaFileHelper.CombineRemotePath(dirPath, fileName);
+        var tempRemotePath = $"{remotePath}.igallery.tmp";
 
         try
         {
-            var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
-            await Task.Run(() =>
+            return await RunWithRetryAsync(async (client, token) =>
             {
-                EnsureDirectoryExists(client, dirPath);
+                await Task.Run(() => EnsureDirectoryExists(client, dirPath), token).ConfigureAwait(false);
 
-                client.UploadFile(localStream, remotePath, canOverride: true, uploaded =>
+                var startPos = localStream.CanSeek ? localStream.Position : 0L;
+                async Task WriteStreamAsync(string targetPath)
                 {
-                    progress?.Report(new TransferProgress
-                    {
-                        FileName = fileName,
-                        BytesTransferred = (long)uploaded,
-                        TotalBytes = expectedLength
-                    });
-                });
-            }, ct).ConfigureAwait(false);
+                    if (localStream.CanSeek)
+                        localStream.Position = startPos;
 
-            var (exists, size) = await VerifyFileAsync(remotePath, ct).ConfigureAwait(false);
-            return new UploadResult
-            {
-                Success = exists,
-                RemotePath = remotePath,
-                UploadedBytes = size,
-                Verified = exists && (expectedLength <= 0 || size == expectedLength)
-            };
+                    using var remoteStream = client.Open(targetPath, FileMode.Create, FileAccess.Write);
+                    var buffer = new byte[64 * 1024];
+                    long totalWritten = 0;
+                    int read;
+                    while ((read = await localStream.ReadAsync(buffer.AsMemory(0, buffer.Length), token).ConfigureAwait(false)) > 0)
+                    {
+                        await remoteStream.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                        totalWritten += read;
+                        progress?.Report(new TransferProgress
+                        {
+                            FileName = fileName,
+                            BytesTransferred = totalWritten,
+                            TotalBytes = expectedLength
+                        });
+                    }
+                    await remoteStream.FlushAsync(token).ConfigureAwait(false);
+                }
+
+                var usedAtomic = true;
+                try
+                {
+                    await WriteStreamAsync(tempRemotePath).ConfigureAwait(false);
+                    var (tmpExists, tmpSize) = GetFileStatus(client, tempRemotePath);
+                    if (tmpExists && (expectedLength <= 0 || tmpSize == expectedLength))
+                    {
+                        if (client.Exists(remotePath))
+                            client.DeleteFile(remotePath);
+                        client.RenameFile(tempRemotePath, remotePath);
+                    }
+                    else
+                    {
+                        TryDeleteQuiet(client, tempRemotePath);
+                        return new UploadResult
+                        {
+                            Success = false,
+                            RemotePath = remotePath,
+                            UploadedBytes = tmpSize,
+                            Verified = false,
+                            ErrorMessage = "Hochgeladene Dateigröße stimmt nicht überein."
+                        };
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    TryDeleteQuiet(client, tempRemotePath);
+                    throw;
+                }
+                catch (SshException)
+                {
+                    usedAtomic = false;
+                    TryDeleteQuiet(client, tempRemotePath);
+                }
+
+                if (!usedAtomic)
+                    await WriteStreamAsync(remotePath).ConfigureAwait(false);
+
+                var (exists, size) = GetFileStatus(client, remotePath);
+                var verified = exists && (expectedLength <= 0 || size == expectedLength);
+                return new UploadResult
+                {
+                    Success = verified,
+                    RemotePath = remotePath,
+                    UploadedBytes = size,
+                    Verified = verified,
+                    ErrorMessage = verified ? null : "Remote-Datei konnte nach dem Upload nicht verifiziert werden."
+                };
+            }, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -284,30 +409,35 @@ public sealed class SftpStorageClient : IRemoteStorageClient
         }
     }
 
-    public async Task DownloadFileAsync(
+    public Task DownloadFileAsync(
         string remotePath,
         Stream destination,
         IProgress<TransferProgress>? progress = null,
         CancellationToken ct = default)
     {
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
         var fileName = Path.GetFileName(remotePath);
-
-        await Task.Run(() =>
+        return RunWithRetryAsync(async (client, token) =>
         {
-            var attrs = client.GetAttributes(remotePath);
+            var attrs = await Task.Run(() => client.GetAttributes(remotePath), token).ConfigureAwait(false);
             var total = attrs.Size;
 
-            client.DownloadFile(remotePath, destination, downloaded =>
+            using var remoteStream = client.OpenRead(remotePath);
+            var buffer = new byte[64 * 1024];
+            long totalRead = 0;
+            int read;
+            while ((read = await remoteStream.ReadAsync(buffer.AsMemory(0, buffer.Length), token).ConfigureAwait(false)) > 0)
             {
+                await destination.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                totalRead += read;
                 progress?.Report(new TransferProgress
                 {
                     FileName = fileName,
-                    BytesTransferred = (long)downloaded,
+                    BytesTransferred = totalRead,
                     TotalBytes = total
                 });
-            });
-        }, ct).ConfigureAwait(false);
+            }
+            return true;
+        }, ct);
     }
 
     public async Task<byte[]> DownloadBytesAsync(string remotePath, CancellationToken ct = default)
@@ -317,34 +447,48 @@ public sealed class SftpStorageClient : IRemoteStorageClient
         return ms.ToArray();
     }
 
-    public async Task DeleteFileAsync(string remotePath, CancellationToken ct = default)
-    {
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
-        await Task.Run(() =>
+    public Task DeleteFileAsync(string remotePath, CancellationToken ct = default) =>
+        RunWithRetryAsync(async (client, token) =>
         {
-            if (client.Exists(remotePath))
-                client.DeleteFile(remotePath);
-        }, ct).ConfigureAwait(false);
+            await Task.Run(() =>
+            {
+                if (client.Exists(remotePath))
+                    client.DeleteFile(remotePath);
+            }, token).ConfigureAwait(false);
+            return true;
+        }, ct);
+
+    public Task<(bool Exists, long Size)> VerifyFileAsync(string remotePath, CancellationToken ct = default) =>
+        RunWithRetryAsync(async (client, token) =>
+            await Task.Run(() => GetFileStatus(client, remotePath), token).ConfigureAwait(false), ct);
+
+    private static (bool Exists, long Size) GetFileStatus(SftpClient client, string remotePath)
+    {
+        try
+        {
+            if (!client.Exists(remotePath))
+                return (false, 0L);
+
+            var attrs = client.GetAttributes(remotePath);
+            return (true, attrs.Size);
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return (false, 0L);
+        }
     }
 
-    public async Task<(bool Exists, long Size)> VerifyFileAsync(string remotePath, CancellationToken ct = default)
+    private static void TryDeleteQuiet(SftpClient client, string path)
     {
-        var client = await GetConnectedClientAsync(ct).ConfigureAwait(false);
-        return await Task.Run(() =>
+        try
         {
-            try
-            {
-                if (!client.Exists(remotePath))
-                    return (false, 0L);
-
-                var attrs = client.GetAttributes(remotePath);
-                return (true, attrs.Size);
-            }
-            catch (SftpPathNotFoundException)
-            {
-                return (false, 0L);
-            }
-        }, ct).ConfigureAwait(false);
+            if (client.Exists(path))
+                client.DeleteFile(path);
+        }
+        catch
+        {
+            // Ignore cleanup errors.
+        }
     }
 
     private static void EnsureDirectoryExists(SftpClient client, string remoteDirectoryPath)
@@ -352,38 +496,66 @@ public sealed class SftpStorageClient : IRemoteStorageClient
         var normalized = MediaFileHelper.NormalizeRemoteBasePath(remoteDirectoryPath);
         if (normalized == "/") return;
 
+        // Fast path: directory already exists (avoids stat'ing parent dirs on chrooted servers).
+        try
+        {
+            if (client.Exists(normalized))
+                return;
+        }
+        catch
+        {
+            // Fall through to segment creation.
+        }
+
         var parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var current = "";
         foreach (var part in parts)
         {
             current = $"{current}/{part}";
-            if (!client.Exists(current))
+            try
             {
-                client.CreateDirectory(current);
+                if (!client.Exists(current))
+                    client.CreateDirectory(current);
+            }
+            catch (SftpPermissionDeniedException)
+            {
+                // Parent segment may be restricted on chrooted servers; keep walking to deeper writable segments.
             }
         }
     }
 
     private void DisposeClientInternal()
     {
-        if (_client is null) return;
+        SafeDisposeClient(_client);
+        _client = null;
+    }
+
+    private static void SafeDisposeClient(SftpClient? client)
+    {
+        if (client is null) return;
         try
         {
-            if (_client.IsConnected)
-                _client.Disconnect();
+            if (client.IsConnected)
+                client.Disconnect();
         }
         catch
         {
             // Ignore disconnect errors during cleanup.
         }
-        _client.Dispose();
-        _client = null;
+        try { client.Dispose(); } catch { }
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        DisposeClientInternal();
-        _connLock.Dispose();
-        return ValueTask.CompletedTask;
+        await _opLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _disposed = true;
+            DisposeClientInternal();
+        }
+        finally
+        {
+            _opLock.Release();
+        }
     }
 }

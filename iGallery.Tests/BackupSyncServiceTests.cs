@@ -74,10 +74,74 @@ public class BackupSyncServiceTests
             _ => { deleted = true; return Task.FromResult(true); },
             verifySizeBeforeDelete: true);
 
-        Assert.True(result.Success);
+        Assert.False(result.Success);
         Assert.False(result.Verified);
         Assert.False(result.LocalDeleted);
         Assert.False(deleted);
+    }
+
+    [Fact]
+    public async Task UploadItem_DeleteLocalAfterUpload_ZeroItemSizeBytes_BlocksDeleteOnTruncatedUpload()
+    {
+        var fakeClient = new FakeRemoteClient { ReportedVerifySize = 2 };
+        var item = MakeLocalItem("Camera", "photo.jpg", size: 0);
+        var deleted = false;
+
+        var result = await _sut.UploadItemAsync(
+            fakeClient,
+            item,
+            _ => Task.FromResult<Stream>(new MemoryStream([1, 2, 3, 4])),
+            UploadBehavior.DeleteLocalAfterUpload,
+            _ => { deleted = true; return Task.FromResult(true); },
+            verifySizeBeforeDelete: true);
+
+        Assert.False(result.Success);
+        Assert.False(result.Verified);
+        Assert.False(result.LocalDeleted);
+        Assert.False(deleted);
+    }
+
+    [Fact]
+    public async Task UploadItems_BothLocalAndRemote_DeleteLocalAfterUpload_VerifiesWithoutReupload()
+    {
+        var fakeClient = new FakeRemoteClient { ReportedVerifySize = 4 };
+        var item = MakeLocalItem("Camera", "synced.jpg", size: 4, MediaLocationState.BothLocalAndRemote);
+        item.RemotePath = "/iGallery/Camera/synced.jpg";
+        var deleted = false;
+
+        var summary = await _sut.UploadItemsAsync(
+            fakeClient,
+            [item],
+            _ => Task.FromResult<Stream>(new MemoryStream([1, 2, 3, 4])),
+            UploadBehavior.DeleteLocalAfterUpload,
+            _ => { deleted = true; return Task.FromResult(true); },
+            verifySizeBeforeDelete: true);
+
+        Assert.Empty(fakeClient.UploadedFiles);
+        Assert.True(deleted);
+        Assert.Equal(1, summary.LocalDeletedCount);
+        Assert.Equal(1, summary.SkippedAlreadySyncedCount);
+        Assert.Equal(MediaLocationState.RemoteOnly, item.LocationState);
+    }
+
+    [Fact]
+    public async Task UploadItems_ContinuesBatchWhenSingleStreamThrows()
+    {
+        var fakeClient = new FakeRemoteClient { ReportedVerifySize = 4 };
+        var bad = MakeLocalItem("Camera", "missing.jpg", size: 4);
+        var good = MakeLocalItem("Camera", "ok.jpg", size: 4);
+
+        var summary = await _sut.UploadItemsAsync(
+            fakeClient,
+            [bad, good],
+            i => i.FileName == "missing.jpg"
+                ? Task.FromException<Stream>(new FileNotFoundException("gone"))
+                : Task.FromResult<Stream>(new MemoryStream([1, 2, 3, 4])),
+            UploadBehavior.KeepLocal);
+
+        Assert.Equal(1, summary.FailedCount);
+        Assert.Equal(1, summary.UploadedCount);
+        Assert.Single(fakeClient.UploadedFiles);
     }
 
     [Fact]

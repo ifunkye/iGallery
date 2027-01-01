@@ -54,10 +54,9 @@ public sealed class GalleryCatalogService
         bool favoritesOnly = false,
         MediaType? mediaTypeFilter = null)
     {
-
-        var excludedSet = new HashSet<string>(settings.ExcludedFolders, StringComparer.OrdinalIgnoreCase);
-        var includedSet = new HashSet<string>(settings.IncludedFolders, StringComparer.OrdinalIgnoreCase);
-        var privateSet = new HashSet<string>(settings.PrivateFolders, StringComparer.OrdinalIgnoreCase);
+        var excludedSet = NormalizeRuleSet(settings.ExcludedFolders);
+        var includedSet = NormalizeRuleSet(settings.IncludedFolders);
+        var privateSet = NormalizeRuleSet(settings.PrivateFolders);
         var flattenedList = (settings.FlattenedParentFolders ?? new List<string>())
             .Select(f => MediaFileHelper.NormalizeHierarchicalPath(f, null))
             .Where(f => !string.IsNullOrWhiteSpace(f) && !f.Equals("Unbekannt", StringComparison.OrdinalIgnoreCase))
@@ -65,11 +64,7 @@ public sealed class GalleryCatalogService
             .OrderByDescending(f => f.Length)
             .ToArray();
 
-        var filtered = mergedItems.Where(item => MatchesSourceFilter(item, settings.SourceFilter));
-        if (favoritesOnly)
-            filtered = filtered.Where(item => item.IsFavorite);
-        if (mediaTypeFilter.HasValue)
-            filtered = filtered.Where(item => item.MediaType == mediaTypeFilter.Value);
+        var favoritesSet = settings.FavoriteKeys ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var normalizedParent = string.IsNullOrWhiteSpace(parentPath)
             ? string.Empty
@@ -79,12 +74,22 @@ public sealed class GalleryCatalogService
         var folderBuckets = new Dictionary<string, List<MediaItem>>(StringComparer.OrdinalIgnoreCase);
         var childSubfolderSets = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var item in filtered)
+        foreach (var item in mergedItems)
         {
-            var itemPath = MediaFileHelper.NormalizeHierarchicalPath(item.RelativeDirectoryPath, item.DirectoryName);
-            var topSegment = MediaFileHelper.GetTopLevelFolderName(itemPath);
+            // Refresh live ShowVideos & IsFavorite even when operating on a cached snapshot.
+            if (!settings.ShowVideos && item.IsVideo)
+                continue;
+            if (!MatchesSourceFilter(item, settings.SourceFilter))
+                continue;
 
-            var isPrivate = privateSet.Contains(itemPath) || privateSet.Contains(topSegment);
+            item.IsFavorite = favoritesSet.Contains(item.Key);
+            if (favoritesOnly && !item.IsFavorite)
+                continue;
+            if (mediaTypeFilter.HasValue && item.MediaType != mediaTypeFilter.Value)
+                continue;
+
+            var itemPath = MediaFileHelper.NormalizeHierarchicalPath(item.RelativeDirectoryPath, item.DirectoryName);
+            var isPrivate = MatchesPathOrAncestor(itemPath, privateSet);
 
             if (applyFolderFilters)
             {
@@ -108,10 +113,7 @@ public sealed class GalleryCatalogService
 
             if (applyFolderFilters && !privateModeOnly)
             {
-                var excludedExactOrTop = IsFolderFilteredOut(itemPath, settings.FolderFilterMode, excludedSet, includedSet)
-                    || (settings.FolderFilterMode == FolderFilterMode.ExcludeSelected && excludedSet.Contains(topSegment))
-                    || (settings.FolderFilterMode == FolderFilterMode.IncludeOnlySelected && includedSet.Count > 0 && !includedSet.Contains(itemPath) && !includedSet.Contains(topSegment));
-                if (excludedExactOrTop)
+                if (IsPathFilteredOut(itemPath, settings.FolderFilterMode, excludedSet, includedSet))
                     continue;
             }
 
@@ -120,12 +122,8 @@ public sealed class GalleryCatalogService
                 string? matchedFlat = null;
                 foreach (var flat in flattenedList)
                 {
-                    if (itemPath.Equals(flat, StringComparison.OrdinalIgnoreCase))
-                    {
-                        matchedFlat = flat;
-                        break;
-                    }
-                    if (itemPath.StartsWith(flat + "/", StringComparison.OrdinalIgnoreCase))
+                    if (itemPath.Equals(flat, StringComparison.OrdinalIgnoreCase) ||
+                        itemPath.StartsWith(flat + "/", StringComparison.OrdinalIgnoreCase))
                     {
                         matchedFlat = flat;
                         break;
@@ -146,7 +144,7 @@ public sealed class GalleryCatalogService
                 }
                 else
                 {
-                    groupPath = topSegment;
+                    groupPath = MediaFileHelper.GetTopLevelFolderName(itemPath);
                 }
 
                 AddToBucket(folderBuckets, childSubfolderSets, groupPath, itemPath, item);
@@ -175,7 +173,8 @@ public sealed class GalleryCatalogService
             if (sortedItems.Count == 0)
                 continue;
 
-            MediaItem? localSample = null;
+            string? bestLocalDir = null;
+            var bestLocalDepth = int.MaxValue;
             MediaItem? remoteSample = null;
             var latestDateUtc = DateTime.MinValue;
             var localCount = 0;
@@ -193,7 +192,22 @@ public sealed class GalleryCatalogService
                 if (it.HasLocalCopy)
                 {
                     localCount++;
-                    localSample ??= it;
+                    if (it.LocalPath is not null)
+                    {
+                        var dir = Path.GetDirectoryName(it.LocalPath);
+                        if (!string.IsNullOrWhiteSpace(dir))
+                        {
+                            var itemNorm = MediaFileHelper.NormalizeHierarchicalPath(it.RelativeDirectoryPath, it.DirectoryName);
+                            var depth = itemNorm.Equals(fullPath, StringComparison.OrdinalIgnoreCase)
+                                ? 0
+                                : dir.Count(c => c is '/' or '\\');
+                            if (depth < bestLocalDepth)
+                            {
+                                bestLocalDepth = depth;
+                                bestLocalDir = dir;
+                            }
+                        }
+                    }
                 }
                 if (it.HasRemoteCopy)
                 {
@@ -213,7 +227,7 @@ public sealed class GalleryCatalogService
                 Name = MediaFileHelper.GetLeafFolderName(fullPath),
                 FullPath = fullPath,
                 RelativePath = fullPath,
-                LocalPath = localSample?.LocalPath is not null ? Path.GetDirectoryName(localSample.LocalPath) : null,
+                LocalPath = bestLocalDir,
                 RemotePath = remoteSample?.RemotePath is not null
                     ? MediaFileHelper.CombineRemotePath(settings.Server.RemoteBasePath, fullPath)
                     : null,
@@ -226,7 +240,7 @@ public sealed class GalleryCatalogService
                 SyncedCount = syncedCount,
                 TotalSizeBytes = totalSizeBytes,
                 IsRemoteOnly = allRemoteOnly,
-                IsExcluded = !privateModeOnly && (excludedSet.Contains(fullPath) || excludedSet.Contains(MediaFileHelper.GetTopLevelFolderName(fullPath))),
+                IsExcluded = !privateModeOnly && MatchesPathOrAncestor(fullPath, excludedSet),
                 Items = sortedItems
             });
         }
@@ -240,10 +254,11 @@ public sealed class GalleryCatalogService
         AppSettings settings,
         string? folderPath,
         bool favoritesOnly = false,
-        MediaType? mediaTypeFilter = null)
+        MediaType? mediaTypeFilter = null,
+        bool includePrivate = false)
     {
         var merged = MergeAndDeduplicate(localItems, remoteFiles, settings);
-        return GetItemsUnderPathFromMerged(merged, settings, folderPath, favoritesOnly, mediaTypeFilter);
+        return GetItemsUnderPathFromMerged(merged, settings, folderPath, favoritesOnly, mediaTypeFilter, includePrivate);
     }
 
     public List<MediaItem> GetItemsUnderPathFromMerged(
@@ -251,24 +266,51 @@ public sealed class GalleryCatalogService
         AppSettings settings,
         string? folderPath,
         bool favoritesOnly = false,
-        MediaType? mediaTypeFilter = null)
+        MediaType? mediaTypeFilter = null,
+        bool includePrivate = false)
     {
-        var filtered = mergedItems.Where(item => MatchesSourceFilter(item, settings.SourceFilter));
-        if (favoritesOnly)
-            filtered = filtered.Where(item => item.IsFavorite);
-        if (mediaTypeFilter.HasValue)
-            filtered = filtered.Where(item => item.MediaType == mediaTypeFilter.Value);
+        var excludedSet = NormalizeRuleSet(settings.ExcludedFolders);
+        var includedSet = NormalizeRuleSet(settings.IncludedFolders);
+        var privateSet = NormalizeRuleSet(settings.PrivateFolders);
+        var favoritesSet = settings.FavoriteKeys ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        if (string.IsNullOrWhiteSpace(folderPath))
-            return SortMediaItems(filtered.ToList(), settings.MediaSortOrder);
+        var normalized = string.IsNullOrWhiteSpace(folderPath)
+            ? null
+            : MediaFileHelper.NormalizeHierarchicalPath(folderPath, null);
 
-        var normalized = MediaFileHelper.NormalizeHierarchicalPath(folderPath, null);
-        return SortMediaItems(filtered.Where(item =>
+        var list = new List<MediaItem>();
+        foreach (var item in mergedItems)
         {
+            if (!settings.ShowVideos && item.IsVideo)
+                continue;
+            if (!MatchesSourceFilter(item, settings.SourceFilter))
+                continue;
+
+            item.IsFavorite = favoritesSet.Contains(item.Key);
+            if (favoritesOnly && !item.IsFavorite)
+                continue;
+            if (mediaTypeFilter.HasValue && item.MediaType != mediaTypeFilter.Value)
+                continue;
+
             var p = MediaFileHelper.NormalizeHierarchicalPath(item.RelativeDirectoryPath, item.DirectoryName);
-            return p.Equals(normalized, StringComparison.OrdinalIgnoreCase)
-                || p.StartsWith(normalized + "/", StringComparison.OrdinalIgnoreCase);
-        }).ToList(), settings.MediaSortOrder);
+            if (normalized is not null &&
+                !p.Equals(normalized, StringComparison.OrdinalIgnoreCase) &&
+                !p.StartsWith(normalized + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!includePrivate && MatchesPathOrAncestor(p, privateSet))
+                continue;
+            if (!settings.ShowHiddenFolders && HasHiddenSegment(p))
+                continue;
+            if (!includePrivate && IsPathFilteredOut(p, settings.FolderFilterMode, excludedSet, includedSet))
+                continue;
+
+            list.Add(item);
+        }
+
+        return SortMediaItems(list, settings.MediaSortOrder);
     }
 
     private static List<MediaItem> MergeAndDeduplicate(
@@ -277,12 +319,11 @@ public sealed class GalleryCatalogService
         AppSettings settings)
     {
         var merged = new Dictionary<string, MediaItem>(StringComparer.OrdinalIgnoreCase);
-        var localByNameAndSize = new Dictionary<string, MediaItem>(StringComparer.OrdinalIgnoreCase);
+        var localByNameAndSize = new Dictionary<string, List<MediaItem>>(StringComparer.OrdinalIgnoreCase);
+        var favoritesSet = settings.FavoriteKeys ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var rawLocal in localItems)
         {
-            if (!settings.ShowVideos && rawLocal.IsVideo)
-                continue;
             if (MediaFileHelper.IsExcludedSystemMediaRootPath(rawLocal.RelativeDirectoryPath) ||
                 MediaFileHelper.IsExcludedSystemMediaRootPath(rawLocal.DirectoryName))
                 continue;
@@ -293,20 +334,23 @@ public sealed class GalleryCatalogService
             item.DirectoryName = hierarchical;
             item.FileName = item.FileName.Trim().Normalize(System.Text.NormalizationForm.FormC);
             item.LocationState = MediaLocationState.LocalOnly;
-            item.IsFavorite = settings.FavoriteKeys.Contains(item.Key);
+            item.IsFavorite = favoritesSet.Contains(item.Key);
             merged[item.Key] = item;
 
             if (item.SizeBytes > 0)
             {
                 var altKey = BuildNameSizeKey(item.FileName, item.SizeBytes);
-                localByNameAndSize.TryAdd(altKey, item);
+                if (!localByNameAndSize.TryGetValue(altKey, out var bucket))
+                {
+                    bucket = new List<MediaItem>(1);
+                    localByNameAndSize[altKey] = bucket;
+                }
+                bucket.Add(item);
             }
         }
 
         foreach (var remote in remoteFiles)
         {
-            if (!settings.ShowVideos && remote.MediaType == MediaType.Video)
-                continue;
             if (MediaFileHelper.IsExcludedSystemMediaRootPath(remote.DirectoryName))
                 continue;
 
@@ -318,17 +362,30 @@ public sealed class GalleryCatalogService
             if (!merged.TryGetValue(key, out existing) && remote.SizeBytes > 0)
             {
                 var altKey = BuildNameSizeKey(normalizedFileName, remote.SizeBytes);
-                localByNameAndSize.TryGetValue(altKey, out existing);
+                if (localByNameAndSize.TryGetValue(altKey, out var candidates))
+                {
+                    var remoteLeaf = MediaFileHelper.GetLeafFolderName(dirPath);
+                    existing = candidates.FirstOrDefault(c =>
+                    {
+                        var localLeaf = MediaFileHelper.GetLeafFolderName(c.RelativeDirectoryPath);
+                        return remoteLeaf.Equals(localLeaf, StringComparison.OrdinalIgnoreCase)
+                            || remoteLeaf.EndsWith("_" + localLeaf, StringComparison.OrdinalIgnoreCase)
+                            || localLeaf.EndsWith("_" + remoteLeaf, StringComparison.OrdinalIgnoreCase);
+                    });
+                }
             }
 
             if (existing is not null)
             {
                 existing.LocationState = MediaLocationState.BothLocalAndRemote;
                 existing.RemotePath = remote.RemotePath;
-                if (existing.SizeBytes <= 0)
+                if (existing.SizeBytes <= 0 && remote.SizeBytes > 0)
                     existing.SizeBytes = remote.SizeBytes;
-                if (remote.LastModifiedUtc > existing.DateTakenUtc && existing.DateTakenUtc == DateTime.MinValue)
+                if (remote.LastModifiedUtc > DateTime.MinValue.AddYears(1) &&
+                    existing.DateTakenUtc <= DateTime.MinValue.AddYears(1))
+                {
                     existing.DateTakenUtc = remote.LastModifiedUtc;
+                }
             }
             else
             {
@@ -344,7 +401,7 @@ public sealed class GalleryCatalogService
                     DateTakenUtc = remote.LastModifiedUtc,
                     SizeBytes = remote.SizeBytes,
                     MimeType = MediaFileHelper.GetMimeType(normalizedFileName),
-                    IsFavorite = settings.FavoriteKeys.Contains(key)
+                    IsFavorite = favoritesSet.Contains(key)
                 };
             }
         }
@@ -380,8 +437,71 @@ public sealed class GalleryCatalogService
         }
     }
 
-    private static bool HasHiddenSegment(string path) =>
-        path.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(MediaFileHelper.IsHiddenFolder);
+    private static bool HasHiddenSegment(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        var span = path.AsSpan();
+        var start = 0;
+        while (start < span.Length)
+        {
+            var slash = span[start..].IndexOf('/');
+            var seg = slash < 0 ? span[start..] : span.Slice(start, slash);
+            if (seg.Length > 0 && seg[0] == '.')
+                return true;
+            if (slash < 0) break;
+            start += slash + 1;
+        }
+        return false;
+    }
+
+    public static HashSet<string> NormalizeRuleSet(IEnumerable<string>? paths)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (paths is null) return set;
+
+        foreach (var raw in paths)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var norm = MediaFileHelper.NormalizeHierarchicalPath(raw, null);
+            if (!string.IsNullOrWhiteSpace(norm) && !norm.Equals("Unbekannt", StringComparison.OrdinalIgnoreCase))
+                set.Add(norm);
+        }
+        return set;
+    }
+
+    public static bool MatchesPathOrAncestor(string normalizedItemPath, ISet<string> normalizedRuleSet)
+    {
+        if (normalizedRuleSet.Count == 0 || string.IsNullOrWhiteSpace(normalizedItemPath))
+            return false;
+
+        if (normalizedRuleSet.Contains(normalizedItemPath))
+            return true;
+
+        var idx = normalizedItemPath.LastIndexOf('/');
+        while (idx > 0)
+        {
+            var ancestor = normalizedItemPath[..idx];
+            if (normalizedRuleSet.Contains(ancestor))
+                return true;
+            idx = ancestor.LastIndexOf('/');
+        }
+
+        return false;
+    }
+
+    public static bool IsPathFilteredOut(
+        string normalizedItemPath,
+        FolderFilterMode mode,
+        ISet<string> normalizedExcluded,
+        ISet<string> normalizedIncluded)
+    {
+        return mode switch
+        {
+            FolderFilterMode.IncludeOnlySelected =>
+                normalizedIncluded.Count > 0 && !MatchesPathOrAncestor(normalizedItemPath, normalizedIncluded),
+            _ => MatchesPathOrAncestor(normalizedItemPath, normalizedExcluded)
+        };
+    }
 
     public List<string> GetAllDiscoveredFolderNames(
         IEnumerable<MediaItem> localItems,
@@ -431,7 +551,6 @@ public sealed class GalleryCatalogService
             if (!includeHidden && parts.Any(MediaFileHelper.IsHiddenFolder))
                 return;
 
-            // Every prefix except the leaf directory has at least one subfolder.
             var acc = parts[0];
             parents.Add(acc);
             for (var i = 1; i < parts.Length - 1; i++)
@@ -472,11 +591,8 @@ public sealed class GalleryCatalogService
         ISet<string> excludedFolders,
         ISet<string> includedFolders)
     {
-        return mode switch
-        {
-            FolderFilterMode.IncludeOnlySelected => includedFolders.Count > 0 && !includedFolders.Contains(folderName),
-            _ => excludedFolders.Contains(folderName)
-        };
+        var norm = MediaFileHelper.NormalizeHierarchicalPath(folderName, null);
+        return IsPathFilteredOut(norm, mode, excludedFolders, includedFolders);
     }
 
     public static List<MediaFolder> SortFolders(List<MediaFolder> folders, SortOrder order) => order switch

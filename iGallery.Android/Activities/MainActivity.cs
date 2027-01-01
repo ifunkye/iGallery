@@ -49,6 +49,8 @@ public sealed class MainActivity : AppCompatActivity
     private bool _suppressChipCallback;
     private bool _hadAllFilesAccess;
     private bool _bannerOpensAllFilesSettings;
+    private bool _hasRequestedPermissionsThisSession;
+    private int _refreshVersion;
     private FolderViewMode? _appliedViewMode;
     private List<MediaItem> _pendingDeleteItems = new();
 
@@ -298,7 +300,11 @@ public sealed class MainActivity : AppCompatActivity
             _emptyContainer.Visibility = ViewStates.Visible;
             _txtEmpty.Text = GetString(Resource.String.permission_needed_message);
             _btnGrantPermission.Visibility = ViewStates.Visible;
-            RequestStoragePermissions();
+            if (!_hasRequestedPermissionsThisSession)
+            {
+                _hasRequestedPermissionsThisSession = true;
+                RequestStoragePermissions();
+            }
         }
     }
 
@@ -315,7 +321,10 @@ public sealed class MainActivity : AppCompatActivity
     {
         base.OnTrimMemory(level);
         if (level >= TrimMemory.RunningLow)
+        {
             _state?.Thumbnails.TrimMemoryCaches();
+            _state?.AiAnalyzer.TrimMemory();
+        }
     }
 
     private async Task RebuildFoldersAndApplyAsync()
@@ -347,7 +356,7 @@ public sealed class MainActivity : AppCompatActivity
         {
             if (IsFinishing || IsDestroyed) return;
             UpdateUploadBanner();
-            ApplyFolderLayout();
+            _adapter.NotifySyncStateChanged();
         });
     }
 
@@ -493,9 +502,16 @@ public sealed class MainActivity : AppCompatActivity
 
         _appliedViewMode = mode;
         if (mode == FolderViewMode.List)
+        {
             _recyclerFolders.SetLayoutManager(new LinearLayoutManager(this));
+        }
         else
-            _recyclerFolders.SetLayoutManager(new GridLayoutManager(this, 2));
+        {
+            var dm = Resources?.DisplayMetrics;
+            var widthDp = dm is not null && dm.Density > 0 ? dm.WidthPixels / dm.Density : 360f;
+            var spanCount = Math.Clamp((int)(widthDp / 180f), 2, 4);
+            _recyclerFolders.SetLayoutManager(new GridLayoutManager(this, spanCount));
+        }
     }
 
     private async Task RefreshAsync(bool includeRemote, bool forceRemote = false)
@@ -506,13 +522,14 @@ public sealed class MainActivity : AppCompatActivity
             return;
         }
 
+        var version = Interlocked.Increment(ref _refreshVersion);
         _swipeRefresh.Refreshing = true;
         try
         {
             var (_, warning) = await _state.RefreshCatalogAsync(includeRemote, forceRemoteRefresh: forceRemote).ConfigureAwait(false);
             RunOnUiThread(() =>
             {
-                if (IsFinishing || IsDestroyed) return;
+                if (IsFinishing || IsDestroyed || version != Volatile.Read(ref _refreshVersion)) return;
                 if (!string.IsNullOrWhiteSpace(warning))
                 {
                     _bannerOpensAllFilesSettings = false;
@@ -547,7 +564,7 @@ public sealed class MainActivity : AppCompatActivity
         {
             RunOnUiThread(() =>
             {
-                if (!IsFinishing && !IsDestroyed)
+                if (!IsFinishing && !IsDestroyed && version == Volatile.Read(ref _refreshVersion))
                     _swipeRefresh.Refreshing = false;
             });
         }
@@ -556,7 +573,7 @@ public sealed class MainActivity : AppCompatActivity
     private void ApplyFolderLayout()
     {
         var folders = _state.Folders;
-        _adapter.UpdateData(folders, _state.Settings.FolderViewMode);
+        _adapter.UpdateData(folders, _state.Settings.FolderViewMode, _state.Settings.AutoBackupFolders);
 
         var totalItems = folders.Sum(f => f.TotalCount);
         _toolbar.Subtitle = folders.Count == 0
@@ -662,7 +679,7 @@ public sealed class MainActivity : AppCompatActivity
                     _ = UiHelpers.StartBackgroundUploadAsync(this, folder.Items, UploadBehavior.DeleteLocalAfterUpload, folder.Name);
                     break;
                 case 4:
-                    ToggleAutoBackupFolder(folder.Name, !isAutoBackup);
+                    ToggleAutoBackupFolder(folderKey, folder.Name, !isAutoBackup);
                     break;
                 case 7:
                     _state.ToggleFlattenedParentFolder(folderKey);
@@ -675,7 +692,7 @@ public sealed class MainActivity : AppCompatActivity
                         ToastLength.Short)?.Show();
                     break;
                 case 5:
-                    _state.TogglePrivateFolder(folder.Name);
+                    _state.TogglePrivateFolder(folderKey);
                     ApplyFolderLayout();
                     Toast.MakeText(this, isPrivate ? $"'{folder.Name}' ist nicht mehr privat." : $"'{folder.Name}' in Privat-Modus verschoben.", ToastLength.Short)?.Show();
                     break;
@@ -687,17 +704,21 @@ public sealed class MainActivity : AppCompatActivity
         popup.Show();
     }
 
-    private void ToggleAutoBackupFolder(string folderName, bool enable)
+    private void ToggleAutoBackupFolder(string folderKey, string displayName, bool enable)
     {
-        _state.Settings.AutoBackupFolders.RemoveAll(f => f.Equals(folderName, StringComparison.OrdinalIgnoreCase));
+        _state.Settings.AutoBackupFolders.RemoveAll(f =>
+            f.Equals(folderKey, StringComparison.OrdinalIgnoreCase) ||
+            f.Equals(displayName, StringComparison.OrdinalIgnoreCase));
         if (enable)
-            _state.Settings.AutoBackupFolders.Add(folderName);
+            _state.Settings.AutoBackupFolders.Add(folderKey);
         _state.SaveSettings();
         AutoBackupScheduler.ScheduleOrCancel(this, _state.Settings);
+        _adapter.SetAutoBackupFolders(_state.Settings.AutoBackupFolders);
+        _adapter.NotifyItemRangeChanged(0, _adapter.ItemCount, AdapterHelpers.PayloadSyncState);
 
         var msg = enable
-            ? $"Auto-Sicherung für '{folderName}' aktiviert."
-            : $"Auto-Sicherung für '{folderName}' deaktiviert.";
+            ? $"Auto-Sicherung für '{displayName}' aktiviert."
+            : $"Auto-Sicherung für '{displayName}' deaktiviert.";
         Toast.MakeText(this, msg, ToastLength.Short)?.Show();
     }
 

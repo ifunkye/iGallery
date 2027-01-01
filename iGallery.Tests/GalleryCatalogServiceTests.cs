@@ -390,4 +390,104 @@ public class GalleryCatalogServiceTests
         Assert.Equal(2, vidItems.Count);
         Assert.All(vidItems, i => Assert.True(i.IsVideo));
     }
+
+    [Fact]
+    public void BuildCatalog_NestedPrivateSubfolderStaysHiddenInPublicMode()
+    {
+        var dt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        var locals = new[]
+        {
+            new MediaItem { Id = "1", FileName = "pub.jpg", DirectoryName = "pr0gramm/memes", RelativeDirectoryPath = "pr0gramm/memes", DateTakenUtc = dt, SizeBytes = 100 },
+            new MediaItem { Id = "2", FileName = "sec.jpg", DirectoryName = "pr0gramm/secret/2026", RelativeDirectoryPath = "pr0gramm/secret/2026", DateTakenUtc = dt, SizeBytes = 100 }
+        };
+        var settings = new AppSettings
+        {
+            FlattenedParentFolders = ["pr0gramm"],
+            PrivateFolders = ["pr0gramm/secret"]
+        };
+
+        var normal = _sut.BuildCatalog(locals, [], settings, applyFolderFilters: true, privateModeOnly: false);
+        Assert.Single(normal);
+        Assert.Equal("memes", normal[0].Name);
+
+        var priv = _sut.BuildCatalog(locals, [], settings, applyFolderFilters: true, privateModeOnly: true);
+        Assert.Single(priv);
+        Assert.Equal("secret", priv[0].Name);
+    }
+
+    [Fact]
+    public void BuildCatalog_IncludeOnlySelected_IncludesSubfoldersOfIncludedParent()
+    {
+        var dt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        var locals = new[]
+        {
+            new MediaItem { Id = "1", FileName = "m1.jpg", DirectoryName = "pr0gramm/memes", RelativeDirectoryPath = "pr0gramm/memes", DateTakenUtc = dt, SizeBytes = 100 },
+            new MediaItem { Id = "2", FileName = "o1.jpg", DirectoryName = "Other", RelativeDirectoryPath = "Other", DateTakenUtc = dt, SizeBytes = 100 }
+        };
+        var settings = new AppSettings
+        {
+            FolderFilterMode = FolderFilterMode.IncludeOnlySelected,
+            IncludedFolders = ["pr0gramm"]
+        };
+
+        var folders = _sut.BuildCatalog(locals, [], settings);
+        var single = Assert.Single(folders);
+        Assert.Equal("pr0gramm", single.Name);
+        Assert.Equal(1, single.TotalCount);
+    }
+
+    [Fact]
+    public void BuildCatalog_SameFileNameAndSizeInDifferentFolders_DoesNotFalseMerge()
+    {
+        var dt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        var locals = new[] { MakeLocal("FolderA", "cover.jpg", dt, size: 4096) };
+        var remotes = new[] { MakeRemote("FolderB", "cover.jpg", dt, size: 4096) };
+
+        var folders = _sut.BuildCatalog(locals, remotes, new AppSettings());
+        Assert.Equal(2, folders.Count);
+        Assert.Contains(folders, f => f.Name == "FolderA" && f.Items[0].LocationState == MediaLocationState.LocalOnly);
+        Assert.Contains(folders, f => f.Name == "FolderB" && f.Items[0].LocationState == MediaLocationState.RemoteOnly);
+    }
+
+    [Fact]
+    public void GetItemsUnderPathFromMerged_RespectsPrivateAndHiddenFolders()
+    {
+        var dt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        var locals = new[]
+        {
+            MakeLocal("Camera", "pub.jpg", dt),
+            MakeLocal("Secret", "priv.jpg", dt),
+            MakeLocal(".hidden", "hid.jpg", dt)
+        };
+        var settings = new AppSettings { PrivateFolders = ["Secret"], ShowHiddenFolders = false };
+        var merged = _sut.BuildMergedSnapshot(locals, [], settings);
+
+        var items = _sut.GetItemsUnderPathFromMerged(merged, settings, folderPath: null, includePrivate: false);
+        Assert.Single(items);
+        Assert.Equal("pub.jpg", items[0].FileName);
+    }
+
+    [Fact]
+    public void BuildHierarchyLevelFromMerged_RespectsUpdatedShowVideosAndFavorites()
+    {
+        var dt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        var locals = new[]
+        {
+            MakeLocal("Camera", "a.jpg", dt, type: MediaType.Image),
+            MakeLocal("Camera", "b.mp4", dt, type: MediaType.Video)
+        };
+        var initial = new AppSettings { ShowVideos = true };
+        var merged = _sut.BuildMergedSnapshot(locals, [], initial);
+
+        var updated = new AppSettings
+        {
+            ShowVideos = false,
+            FavoriteKeys = [MediaFileHelper.BuildMediaKey("Camera", "a.jpg")]
+        };
+        var (folders, _) = _sut.BuildHierarchyLevelFromMerged(merged, updated);
+        var cam = Assert.Single(folders);
+        var item = Assert.Single(cam.Items);
+        Assert.Equal("a.jpg", item.FileName);
+        Assert.True(item.IsFavorite);
+    }
 }

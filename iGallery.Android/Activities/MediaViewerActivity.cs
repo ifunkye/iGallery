@@ -57,6 +57,10 @@ public sealed class MediaViewerActivity : AppCompatActivity
     private MaterialToolbar _toolbar = null!;
     private LinearLayout _slideshowControlBar = null!;
     private TextView _txtSlideshowBadge = null!;
+    public const string ExtraViewerSessionToken = "viewer_session_token";
+    private string? _editedItemKey;
+    private View _viewerRoot = null!;
+
     private TextView _btnSlideshowToggle = null!;
     private LinearLayout _bottomBar = null!;
     private MediaPagerAdapter _adapter = null!;
@@ -70,13 +74,17 @@ public sealed class MediaViewerActivity : AppCompatActivity
         _folderPath = Intent?.GetStringExtra(ExtraFolderPath) ?? Intent?.GetStringExtra(ExtraFolderName) ?? string.Empty;
         _folderName = MediaFileHelper.GetLeafFolderName(_folderPath);
         _recursive = Intent?.GetBooleanExtra(ExtraRecursive, false) ?? false;
-        _explicitMediaKeys = Intent?.GetStringArrayExtra(ExtraMediaKeys);
+        var sessionToken = Intent?.GetStringExtra(ExtraViewerSessionToken);
+        _explicitMediaKeys = !string.IsNullOrWhiteSpace(sessionToken)
+            ? _state.GetViewerSession(sessionToken)?.ToArray()
+            : Intent?.GetStringArrayExtra(ExtraMediaKeys);
         _currentIndex = Intent?.GetIntExtra(ExtraStartIndex, 0) ?? 0;
         _sourceFilter = (MediaSourceFilter)(Intent?.GetIntExtra(ExtraSourceFilter, 0) ?? 0);
         _favoritesOnly = Intent?.GetBooleanExtra(ExtraFavoritesOnly, false) ?? false;
         if (Intent?.HasExtra(ExtraMediaTypeFilter) == true)
             _mediaTypeFilter = (MediaType)Intent.GetIntExtra(ExtraMediaTypeFilter, 0);
 
+        _viewerRoot = FindViewById(Resource.Id.viewerRoot)!;
         _toolbar = FindViewById<MaterialToolbar>(Resource.Id.toolbar)!;
         _slideshowControlBar = FindViewById<LinearLayout>(Resource.Id.slideshowControlBar)!;
         _txtSlideshowBadge = FindViewById<TextView>(Resource.Id.txtSlideshowBadge)!;
@@ -86,8 +94,23 @@ public sealed class MediaViewerActivity : AppCompatActivity
         _slideshowHandler = new Handler(Looper.MainLooper!);
 
         UiHelpers.ApplySystemBarInsets(_toolbar, applyTop: true, applyBottom: false);
-        UiHelpers.ApplySystemBarInsets(_slideshowControlBar, applyTop: true, applyBottom: false);
         UiHelpers.ApplySystemBarInsets(_bottomBar, applyTop: false, applyBottom: true);
+
+        // Position slideshow pill cleanly below toolbar without padding the pill background itself.
+        _toolbar.Post(() =>
+        {
+            if (IsFinishing || IsDestroyed) return;
+            if (_slideshowControlBar.LayoutParameters is FrameLayout.LayoutParams slp)
+            {
+                slp.TopMargin = _toolbar.Height + UiHelpers.Dp(this, 8);
+                _slideshowControlBar.LayoutParameters = slp;
+            }
+        });
+        _bottomBar.Post(() =>
+        {
+            if (IsFinishing || IsDestroyed) return;
+            _adapter?.SyncHudVisibility(_hudVisible, _bottomBar.Height);
+        });
 
         _btnSlideshowToggle.Click += (_, _) =>
         {
@@ -108,12 +131,32 @@ public sealed class MediaViewerActivity : AppCompatActivity
 
         _adapter = new MediaPagerAdapter(_state.Thumbnails)
         {
-            OverlayToggleRequested = ToggleHud
+            OverlayToggleRequested = ToggleHud,
+            SwipeDismissProgress = dy =>
+            {
+                var clamped = Math.Max(0f, dy);
+                var ratio = Math.Clamp(clamped / 500f, 0f, 1f);
+                _viewPager.TranslationY = clamped;
+                _viewPager.ScaleX = 1f - ratio * 0.14f;
+                _viewPager.ScaleY = 1f - ratio * 0.14f;
+                _viewerRoot.Alpha = 1f - ratio * 0.45f;
+            },
+            SwipeDismissFinished = dismiss =>
+            {
+                if (dismiss)
+                {
+                    Finish();
+                    return;
+                }
+                _viewPager.Animate()?.TranslationY(0f).ScaleX(1f).ScaleY(1f).SetDuration(160).Start();
+                _viewerRoot.Animate()?.Alpha(1f).SetDuration(160).Start();
+            }
         };
         _viewPager.Adapter = _adapter;
         _viewPager.RegisterOnPageChangeCallback(new PageCallback(pos =>
         {
             _currentIndex = pos;
+            _adapter.PauseAllVideosExcept(pos);
             UpdateToolbarMeta();
             PrefetchNeighbors(pos);
             if (_state.Cast.IsConnected)
@@ -142,6 +185,14 @@ public sealed class MediaViewerActivity : AppCompatActivity
     {
         base.OnResume();
         _state.Cast.StateChanged += OnCastStateChanged;
+        if (!string.IsNullOrWhiteSpace(_editedItemKey))
+        {
+            var edited = _items.FirstOrDefault(i => i.Key.Equals(_editedItemKey, StringComparison.OrdinalIgnoreCase));
+            if (edited is not null)
+                _state.Thumbnails.Invalidate(edited);
+            _editedItemKey = null;
+            ReloadItems(keepIndex: true);
+        }
         InvalidateOptionsMenu();
     }
 
@@ -149,6 +200,7 @@ public sealed class MediaViewerActivity : AppCompatActivity
     {
         base.OnPause();
         _state.Cast.StateChanged -= OnCastStateChanged;
+        _adapter.PauseAllVideos();
         if (_isSlideshowRunning)
             PauseSlideshow();
     }
@@ -157,13 +209,17 @@ public sealed class MediaViewerActivity : AppCompatActivity
     {
         base.OnDestroy();
         StopSlideshowTimerOnly();
+        _adapter.ReleaseAll();
     }
 
     public override void OnTrimMemory(TrimMemory level)
     {
         base.OnTrimMemory(level);
         if (level >= TrimMemory.RunningLow)
+        {
             _state?.Thumbnails.TrimMemoryCaches();
+            _state?.AiAnalyzer.TrimMemory();
+        }
     }
 
     private async Task CastCurrentSafeAsync(MediaItem item)
@@ -564,6 +620,7 @@ public sealed class MediaViewerActivity : AppCompatActivity
             }
         }
 
+        _editedItemKey = item.Key;
         if (item.IsImage)
         {
             var intent = new Intent(this, typeof(ImageEditorActivity));
@@ -673,10 +730,10 @@ public sealed class MediaViewerActivity : AppCompatActivity
         }
     }
 
-    private async Task DeleteRemoteOnlyAsync(MediaItem item)
+    private async Task<bool> DeleteRemoteOnlyAsync(MediaItem item, bool reloadAfter = true)
     {
         if (string.IsNullOrWhiteSpace(item.RemotePath) || !_state.Settings.Server.IsConfigured)
-            return;
+            return false;
 
         try
         {
@@ -686,9 +743,13 @@ public sealed class MediaViewerActivity : AppCompatActivity
             RunOnUiThread(() =>
             {
                 if (IsFinishing || IsDestroyed) return;
-                Toast.MakeText(this, "Vom Server gelöscht.", ToastLength.Short)?.Show();
-                ReloadItems(keepIndex: true);
+                if (reloadAfter)
+                {
+                    Toast.MakeText(this, "Vom Server gelöscht.", ToastLength.Short)?.Show();
+                    ReloadItems(keepIndex: true);
+                }
             });
+            return true;
         }
         catch (Exception ex)
         {
@@ -697,6 +758,7 @@ public sealed class MediaViewerActivity : AppCompatActivity
                 if (!IsFinishing && !IsDestroyed)
                     Toast.MakeText(this, $"Fehler: {ex.Message}", ToastLength.Long)?.Show();
             });
+            return false;
         }
     }
 
@@ -771,7 +833,16 @@ public sealed class MediaViewerActivity : AppCompatActivity
 
     private async Task DeleteBothCurrentAsync(MediaItem item)
     {
-        await DeleteRemoteOnlyAsync(item);
+        var remoteDeleted = await DeleteRemoteOnlyAsync(item, reloadAfter: false);
+        if (!remoteDeleted)
+        {
+            RunOnUiThread(() =>
+            {
+                if (!IsFinishing && !IsDestroyed)
+                    Toast.MakeText(this, "Server-Löschung fehlgeschlagen – lokale Kopie wurde sicherheitshalber behalten.", ToastLength.Long)?.Show();
+            });
+            return;
+        }
         await DeleteLocalCurrentAsync(item);
     }
 
