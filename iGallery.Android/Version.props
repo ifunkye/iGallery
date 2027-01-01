@@ -1,6 +1,6 @@
 ﻿<Project>
-<PropertyGroup>
-<ApplicationVersion>6</ApplicationVersion>
-<ApplicationDisplayVersion>1.1.4</ApplicationDisplayVersion>
-</PropertyGroup>
+  <PropertyGroup>
+    <ApplicationVersion>7</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.5</ApplicationDisplayVersion>
+  </PropertyGroup>
 </Project>

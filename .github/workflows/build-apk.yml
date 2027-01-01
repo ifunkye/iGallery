@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,9 +35,33 @@ jobs:
       - name: Build Release APK
         run: dotnet publish iGallery.Android/iGallery.Android.csproj -c Release -f net9.0-android -p:AndroidPackageFormat=apk -p:SkipReleaseVersionBump=true
 
+      - name: Rename versioned APK
+        id: pkg
+        run: |
+          SRC=$(ls iGallery.Android/bin/Release/net9.0-android/*-Signed.apk | head -n 1)
+          VER=$(grep -oPm1 "(?<=<ApplicationDisplayVersion>)[^<]+" iGallery.Android/Version.props | tr -d '\r\n ')
+          CODE=$(grep -oPm1 "(?<=<ApplicationVersion>)[^<]+" iGallery.Android/Version.props | tr -d '\r\n ')
+          OUT="iGallery.Android/bin/Release/net9.0-android/iGallery-${VER}-Signed.apk"
+          cp "$SRC" "$OUT"
+          echo "apk=$OUT" >> "$GITHUB_OUTPUT"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
           name: iGallery-Release-APK
-          path: iGallery.Android/bin/Release/net9.0-android/*-Signed.apk
+          path: ${{ steps.pkg.outputs.apk }}
           if-no-files-found: error
+
+      - name: Publish signed APK as GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.pkg.outputs.ver }}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "${{ steps.pkg.outputs.apk }}" \
+            --title "iGallery ${{ steps.pkg.outputs.ver }} (Build ${{ steps.pkg.outputs.code }})" \
+            --notes "Release-APK-Build ${{ steps.pkg.outputs.ver }} (versionCode ${{ steps.pkg.outputs.code }}) von Commit ${GITHUB_SHA}." \
+            --target "$GITHUB_SHA" \
+            --latest
