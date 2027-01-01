@@ -328,15 +328,11 @@ public sealed class VideoPlayerActivity : AppCompatActivity
     {
         _isFillMode = !_isFillMode;
         _btnAspectMode.Text = _isFillMode ? "Ausfüllen" : "Einpassen";
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.J)
+        try
         {
-            try
-            {
-                if (_mediaPlayer is not null)
-                    _mediaPlayer.SetVideoScalingMode(_isFillMode ? VideoScalingMode.ScaleToFitWithCropping : VideoScalingMode.ScaleToFit);
-            }
-            catch { }
+            _mediaPlayer?.SetVideoScalingMode(_isFillMode ? VideoScalingMode.ScaleToFitWithCropping : VideoScalingMode.ScaleToFit);
         }
+        catch { }
         ResetAutoHideHud();
     }
 

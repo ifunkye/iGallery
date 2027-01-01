@@ -713,7 +713,7 @@ public sealed class ImageEditorActivity : AppCompatActivity
                         using var vPaint = new Paint();
                         using var grad = new RadialGradient(
                             cx, cy, radius,
-                            [Color.Transparent, Color.Argb((int)(vignette * 190), 0, 0, 0)],
+                            new int[] { Color.Transparent.ToArgb(), Color.Argb((int)(vignette * 190), 0, 0, 0).ToArgb() },
                             [0.45f, 1f],
                             Shader.TileMode.Clamp!);
                         vPaint.SetShader(grad);

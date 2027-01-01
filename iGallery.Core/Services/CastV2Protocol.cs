@@ -441,8 +441,9 @@ public sealed class CastV2Session : IAsyncDisposable
             using var doc = JsonDocument.Parse(msg.PayloadUtf8);
             var root = doc.RootElement;
             var type = root.TryGetProperty("type", out var tProp) ? tProp.GetString() : null;
-            var hasReqId = root.TryGetProperty("requestId", out var rProp) && rProp.TryGetInt32(out var reqId);
-            if (!hasReqId) reqId = 0;
+            var reqId = 0;
+            if (root.TryGetProperty("requestId", out var rProp) && rProp.TryGetInt32(out var parsedReqId))
+                reqId = parsedReqId;
 
             if (msg.Namespace == CastV2Protocol.NsReceiver)
             {
