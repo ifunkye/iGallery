@@ -219,7 +219,8 @@ public static class MediaInfoSheetHelper
                 try
                 {
                     Stream? exifStream = null;
-                    if (!string.IsNullOrWhiteSpace(item.ContentUri) && Build.VERSION.SdkInt >= BuildVersionCodes.Q)
+                    if (!string.IsNullOrWhiteSpace(item.ContentUri) &&
+                        global::Android.OS.Build.VERSION.SdkInt >= global::Android.OS.BuildVersionCodes.Q)
                     {
                         try
                         {

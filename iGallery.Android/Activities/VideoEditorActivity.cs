@@ -322,7 +322,7 @@ public sealed class VideoEditorActivity : AppCompatActivity
                 return;
             }
 
-            var frameName = Path.ChangeExtension(MediaFileHelper.BuildEditedFileName(_fileName, "frame"), ".jpg");
+            var frameName = System.IO.Path.ChangeExtension(MediaFileHelper.BuildEditedFileName(_fileName, "frame"), ".jpg");
             var saved = await _state.LocalMedia.SaveBitmapToMediaStoreAsync(bmp, _directoryName, frameName, null);
             bmp.Recycle();
 
@@ -359,7 +359,7 @@ public sealed class VideoEditorActivity : AppCompatActivity
         {
             await Task.Run(() => TrimVideoMp4(tempOut, _startMs * 1000L, _endMs * 1000L, muteAudio));
 
-            var outName = Path.ChangeExtension(MediaFileHelper.BuildEditedFileName(_fileName, "trim"), ".mp4");
+            var outName = System.IO.Path.ChangeExtension(MediaFileHelper.BuildEditedFileName(_fileName, "trim"), ".mp4");
             var saved = await _state.LocalMedia.SaveVideoFileToMediaStoreAsync(tempOut, _directoryName, outName);
 
             if (!IsFinishing && !IsDestroyed)
